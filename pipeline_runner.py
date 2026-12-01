@@ -34,16 +34,23 @@ DISCLAIMER_LINE = (
     "Disclaimer: This post is only published for educational and informational purposes. "
     "All rights and credits belong to the respective original news sources."
 )
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
 
 
 def get_api_keys() -> list[str]:
     raw_multi = os.getenv("GEMINI_API_KEYS", "").strip()
-    keys = [k.strip() for k in raw_multi.split(",") if k.strip()]
-    single_key = os.getenv("GEMINI_API_KEY", "").strip()
+    keys: list[str] = []
+    for k in raw_multi.split(","):
+        clean = k.strip().strip('"').strip("'")
+        if clean and clean not in keys:
+            keys.append(clean)
+
+    single_key = os.getenv("GEMINI_API_KEY", "").strip().strip('"').strip("'")
     if single_key and single_key not in keys:
         keys.insert(0, single_key)
+
     if not keys:
-        raise RuntimeError(".env mein GEMINI_API_KEYS ya GEMINI_API_KEY missing hai.")
+        raise RuntimeError(".env ya environment mein GEMINI_API_KEYS ya GEMINI_API_KEY missing hai.")
     return keys
 
 
@@ -228,11 +235,12 @@ HASHTAGS: <3 relevant English camelCase hashtags only, e.g. #pakistanNews #rescu
 
         client = genai.Client(api_key=keys[idx])
         rate_limit_hits = 0
+        busy_hits = 0
 
-        while rate_limit_hits < 2:
+        while rate_limit_hits < 2 and busy_hits < 2:
             try:
                 resp = client.models.generate_content(
-                    model="gemini-2.5-flash",
+                    model=GEMINI_MODEL,
                     contents=prompt,
                     config=types.GenerateContentConfig(temperature=0.3),
                 )
@@ -260,13 +268,16 @@ HASHTAGS: <3 relevant English camelCase hashtags only, e.g. #pakistanNews #rescu
                     if rate_limit_hits < 2:
                         time.sleep(5)
                 elif "503" in err or "UNAVAILABLE" in err:
-                    print(f"  [⏳] Key #{idx + 1} busy (503). Waiting 8s...")
-                    time.sleep(8)
+                    busy_hits += 1
+                    print(f"  [⏳] Key #{idx + 1} busy (503) hit #{busy_hits}/2. Waiting 5s...")
+                    if busy_hits < 2:
+                        time.sleep(5)
                 else:
                     print(f"  [!] Error on Key #{idx + 1}: {e}")
                     break
 
         idx = (idx + 1) % num_keys
+        print(f"  [↻] Rotating to Key #{idx + 1}...")
 
     fallback_para = (article.get("content") or article.get("title") or "").strip()[:500]
     return {
@@ -301,25 +312,29 @@ def generate_two_line_headline(
             idx = (idx + 1) % num_keys
             continue
         client = genai.Client(api_key=keys[idx])
-        for _ in range(2):
+        retries = 0
+        while retries < 2:
             try:
                 resp = client.models.generate_content(
-                    model="gemini-2.5-flash",
+                    model=GEMINI_MODEL,
                     contents=prompt,
                     config=types.GenerateContentConfig(temperature=0.3),
                 )
                 hl = clean_headline_ending(resp.text or "")
                 if hl:
                     return hl, idx
+                break
             except Exception as e:
                 err = str(e)
                 if "429" in err or "RESOURCE_EXHAUSTED" in err:
                     if "per day" in err.lower() or "daily" in err.lower():
                         dead_keys.add(idx)
                         break
+                    retries += 1
                     time.sleep(4)
                 elif "503" in err or "UNAVAILABLE" in err:
-                    time.sleep(5)
+                    retries += 1
+                    time.sleep(4)
                 else:
                     break
         idx = (idx + 1) % num_keys

@@ -20,20 +20,6 @@ OUTPUT_DIR = Path("output/rendered_posts")
 VIEWPORT_WIDTH = 1080
 VIEWPORT_HEIGHT = 1350
 
-API_KEYS = [
-    "AIzaSyA9jPB8C4NwpIaL3-on5A1eGjYDTwc1fG0",
-    "AIzaSyC7oIMoZ-xTEKVAMPA66h2CMUyADlhJU7Q",
-    "AIzaSyB-sl589ewhEdA5n89Cr5W4FgaKtslTWuY",
-    "AIzaSyDRpXWwcGGkBGSTJdbwxl2FtdP3hxQ6Qlo",
-    "AIzaSyCvh-p-UQWVTX6LG59lJ352cmGrvKARDic",
-    "AIzaSyBKK4wkarBXWqHSzUfDvEJn-mxyDvtZ9x0",
-    "AIzaSyBuwzTl0fL_Gnim_6y7wzcel9XQkZO4QQU",
-    "AIzaSyApG-WCiFJFvFz6GO4N-3ajaWCzXi4v3Yc",
-    "AIzaSyAgRLyqZxwcKkTx5S6hhG8E0PmJnDvXk2c",
-    "AIzaSyAsd14bS_GKYx0LzZPb5P4ZmAXFOajhbT0",
-]
-
-
 def load_all_keys() -> list[str]:
     keys: list[str] = []
     env_multi = os.getenv("GEMINI_API_KEYS", "").strip()
@@ -46,11 +32,6 @@ def load_all_keys() -> list[str]:
     env_single = os.getenv("GEMINI_API_KEY", "").strip().strip('"').strip("'")
     if env_single and env_single not in keys:
         keys.insert(0, env_single)
-
-    for k in API_KEYS:
-        clean = k.strip()
-        if clean and clean not in keys:
-            keys.append(clean)
 
     return keys
 
@@ -121,7 +102,7 @@ def generate_urdu_headline(
         for _attempt in range(2):
             try:
                 resp = client.models.generate_content(
-                    model="gemini-2.5-flash",
+                    model="gemini-3.5-flash-lite",
                     contents=prompt,
                     config=types.GenerateContentConfig(temperature=0.3),
                 )

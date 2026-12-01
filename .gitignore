@@ -1,2 +1,5 @@
 .env
 venv/
+__pycache__/
+test_gemini_matrix.py
+output/

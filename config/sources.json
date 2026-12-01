@@ -12,5 +12,12 @@
     "url": "https://www.geo.tv/rss/1/1",
     "category": "Pakistan",
     "requires_js": false
+  },
+  {
+    "name": "City 42",
+    "type": "rss",
+    "url": "https://www.city42.tv/government-of-punjab",
+    "category": "Pakistan",
+    "requires_js": false
   }
 ]

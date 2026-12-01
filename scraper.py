@@ -51,7 +51,6 @@ def fetch_html_dynamic(url: str) -> str:
 def extract_article_data(url: str, html: str, source_name: str, category: str) -> dict:
     soup = BeautifulSoup(html, "lxml")
 
-    # 1. Title extraction (og:title -> h1 -> title tag)
     og_title = soup.find("meta", property="og:title")
     h1 = soup.find("h1")
     title = (
@@ -60,11 +59,9 @@ def extract_article_data(url: str, html: str, source_name: str, category: str) -
         else (h1.get_text(strip=True) if h1 else (soup.title.string.strip() if soup.title else ""))
     )
 
-    # 2. Lead image metadata (og:image)
     og_img = soup.find("meta", property="og:image")
     image_url = og_img["content"].strip() if og_img and og_img.get("content") else None
 
-    # 3. Publication timestamp
     pub_meta = (
         soup.find("meta", property="article:published_time")
         or soup.find("meta", attrs={"name": "pubdate"})
@@ -74,7 +71,6 @@ def extract_article_data(url: str, html: str, source_name: str, category: str) -
     if pub_meta:
         published_at = pub_meta.get("content") or pub_meta.get("datetime") or pub_meta.get_text(strip=True)
 
-    # 4. Clean article body paragraphs
     for tag in soup(["script", "style", "nav", "footer", "header", "aside", "form"]):
         tag.decompose()
 
@@ -102,10 +98,11 @@ def extract_article_data(url: str, html: str, source_name: str, category: str) -
     }
 
 
-def get_candidate_urls(source: dict, limit: int = 10) -> list[str]:
+def get_candidate_urls(source: dict, limit: int = 15) -> list[str]:
     if source["type"] == "rss":
-        feed = feedparser.parse(source["url"])
-        return [entry.link for entry in feed.entries[:limit] if hasattr(entry, "link")]
+        raw_feed = fetch_html_static(source["url"])
+        feed = feedparser.parse(raw_feed)
+        return [entry.link for entry in feed.entries[:limit] if getattr(entry, "link", None)]
 
     html = fetch_html_dynamic(source["url"]) if source.get("requires_js") else fetch_html_static(source["url"])
     soup = BeautifulSoup(html, "lxml")
@@ -129,13 +126,18 @@ def run_scraper():
     for source in sources:
         print(f"[+] Checking source: {source['name']}")
         try:
-            urls = get_candidate_urls(source, limit=5)
+            urls = get_candidate_urls(source, limit=15)
+            print(f"  [i] Candidate URLs found: {len(urls)}")
         except Exception as e:
             print(f"  [!] Failed source {source['name']}: {e}")
             continue
 
+        skipped_seen = 0
+        skipped_filter = 0
+
         for url in urls:
             if url in seen_urls:
+                skipped_seen += 1
                 continue
             try:
                 html = (
@@ -145,13 +147,16 @@ def run_scraper():
                 )
                 article = extract_article_data(url, html, source["name"], source["category"])
 
-                # Filter out empty/blocked pages
                 if article["word_count"] >= 60 and article["title"]:
                     results.append(article)
                     seen_urls.add(url)
-                    print(f"  [✓] Extracted: {article['title'][:65]}...")
+                    print(f"  [✓] Extracted ({article['word_count']}w): {article['title'][:65]}...")
+                else:
+                    skipped_filter += 1
             except Exception as e:
                 print(f"  [x] Error scraping {url}: {e}")
+
+        print(f"  [i] Summary {source['name']}: seen_skipped={skipped_seen}, filtered={skipped_filter}")
 
     save_seen_urls(seen_urls)
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)

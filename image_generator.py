@@ -83,7 +83,7 @@ Urdu news:
         for attempt in range(2):
             try:
                 resp = client.models.generate_content(
-                    model="gemini-2.5-flash",
+                    model="gemini-3.5-flash-lite",
                     contents=prompt_maker,
                     config=types.GenerateContentConfig(temperature=0.3),
                 )

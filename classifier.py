@@ -15,19 +15,24 @@ QUEUES_DIR = Path("output/queues")
 ALL_OUT_FILE = Path("output/classified_urdu_posts.json")
 
 DEFAULT_CATEGORIES = ["Politics", "Business", "Sports", "Crime", "Tech", "Other"]
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
 
-API_KEYS = [
-    "AIzaSyA9jPB8C4NwpIaL3-on5A1eGjYDTwc1fG0",
-    "AIzaSyC7oIMoZ-xTEKVAMPA66h2CMUyADlhJU7Q",
-    "AIzaSyB-sl589ewhEdA5n89Cr5W4FgaKtslTWuY",
-    "AIzaSyDRpXWwcGGkBGSTJdbwxl2FtdP3hxQ6Qlo",
-    "AIzaSyCvh-p-UQWVTX6LG59lJ352cmGrvKARDic",
-    "AIzaSyBKK4wkarBXWqHSzUfDvEJn-mxyDvtZ9x0",
-    "AIzaSyBuwzTl0fL_Gnim_6y7wzcel9XQkZO4QQU",
-    "AIzaSyApG-WCiFJFvFz6GO4N-3ajaWCzXi4v3Yc",
-    "AIzaSyAgRLyqZxwcKkTx5S6hhG8E0PmJnDvXk2c",
-    "AIzaSyAsd14bS_GKYx0LzZPb5P4ZmAXFOajhbT0",
-]
+
+def load_api_keys() -> list[str]:
+    keys: list[str] = []
+
+    env_multi = os.getenv("GEMINI_API_KEYS", "").strip()
+    if env_multi:
+        for raw_key in env_multi.split(","):
+            clean = raw_key.strip().strip('"').strip("'")
+            if clean and clean not in keys:
+                keys.append(clean)
+
+    env_single = os.getenv("GEMINI_API_KEY", "").strip().strip('"').strip("'")
+    if env_single and env_single not in keys:
+        keys.insert(0, env_single)
+
+    return keys
 
 
 def load_categories() -> list[str]:
@@ -86,7 +91,6 @@ def parse_category_and_paragraph(raw_text: str, categories: list[str]) -> tuple[
     if para_match:
         paragraph = para_match.group(1).strip()
     else:
-        # Agar PARAGRAPH tag na ho toh CATEGORY line hata kar baqi text le lo
         paragraph = re.sub(r"(?im)^CATEGORY:.*$", "", raw_text).strip()
 
     return category, paragraph
@@ -112,8 +116,8 @@ def generate_with_key_rotation(
     key_index: int,
 ) -> tuple[str, str, int]:
     """
-    Har key ko rate limit (429) par maximum 2 dafa try karta hai.
-    2 dafa 429 aane par next key par rotate karta hai.
+    429 (rate limit) aur 503 (server busy) dono par max 2 attempts ke baad
+    next key par rotate karta hai.
     Returns: (category, paragraph, updated_key_index)
     """
     prompt = build_prompt(article, categories)
@@ -124,11 +128,12 @@ def generate_with_key_rotation(
         current_key = keys[idx]
         client = genai.Client(api_key=current_key)
         rate_limit_hits = 0
+        server_busy_hits = 0
 
-        while rate_limit_hits < 2:
+        while rate_limit_hits < 2 and server_busy_hits < 2:
             try:
                 response = client.models.generate_content(
-                    model="gemini-2.5-flash",
+                    model=GEMINI_MODEL,
                     contents=prompt,
                     config=types.GenerateContentConfig(temperature=0.3),
                 )
@@ -146,11 +151,12 @@ def generate_with_key_rotation(
                     if rate_limit_hits < 2:
                         time.sleep(5)
                 elif "503" in err or "UNAVAILABLE" in err:
-                    print(f"  [⏳] Server busy (503) on Key #{idx + 1}. 8s wait kar ke retry...")
-                    time.sleep(8)
+                    server_busy_hits += 1
+                    print(f"  [⏳] Server busy (503) on Key #{idx + 1} hit #{server_busy_hits}/2. 6s wait...")
+                    if server_busy_hits < 2:
+                        time.sleep(6)
                 else:
                     print(f"  [!] Error on Key #{idx + 1}: {e}")
-                    # Non-rate-limit error par next key try karein
                     break
 
         idx = (idx + 1) % num_keys
@@ -160,13 +166,10 @@ def generate_with_key_rotation(
 
 
 def run_classifier():
-    valid_keys = [k.strip() for k in API_KEYS if k and k.strip()]
-    env_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if env_key and env_key not in valid_keys:
-        valid_keys.insert(0, env_key)
+    valid_keys = load_api_keys()
 
     if not valid_keys:
-        print("[!] Koi valid API key nahi mili.")
+        print("[!] Koi valid API key nahi mili. GEMINI_API_KEY ya GEMINI_API_KEYS set karein.")
         return
 
     if not RAW_FILE.exists():
@@ -175,7 +178,7 @@ def run_classifier():
 
     articles = json.loads(RAW_FILE.read_text(encoding="utf-8"))
     categories = load_categories()
-    print(f"[i] Total articles: {len(articles)} | Keys loaded: {len(valid_keys)}")
+    print(f"[i] Total articles: {len(articles)} | Keys loaded: {len(valid_keys)} | Model: {GEMINI_MODEL}")
     print(f"[i] Categories: {', '.join(categories)}\n")
 
     current_key_idx = 0
