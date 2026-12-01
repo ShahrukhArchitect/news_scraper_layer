@@ -1,0 +1,16 @@
+{
+  "allowed_categories": [
+    "Politics",
+    "Business",
+    "Sports",
+    "Crime",
+    "Tech"
+  ],
+  "target_region": "Pakistan and major international news affecting Pakistan",
+  "reject_criteria": [
+    "Celebrity gossip or pure entertainment rumors",
+    "Clickbait without concrete facts or official statements",
+    "Horoscopes, recipes, or lifestyle listicles",
+    "Graphic violence or unverified crime rumors without police/official source"
+  ]
+}

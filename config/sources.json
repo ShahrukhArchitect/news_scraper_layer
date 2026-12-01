@@ -1,0 +1,16 @@
+[
+  {
+    "name": "Dawn News",
+    "type": "rss",
+    "url": "https://www.dawn.com/feeds/home",
+    "category": "Pakistan",
+    "requires_js": false
+  },
+  {
+    "name": "Geo News",
+    "type": "rss",
+    "url": "https://www.geo.tv/rss/1/1",
+    "category": "Pakistan",
+    "requires_js": false
+  }
+]

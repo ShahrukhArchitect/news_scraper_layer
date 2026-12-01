@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Khabar Point — Queue & Schedule</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg-main: #090d16;
+      --bg-card: #111827;
+      --bg-elevated: #1e293b;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent-gold: #eab308;
+      --accent-green: #22c55e;
+      --accent-blue: #3b82f6;
+      --accent-red: #ef4444;
+    }
+
+    body {
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      padding: 12px;
+      padding-bottom: 48px;
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Sticky Header & Controls */
+    .topbar {
+      position: sticky;
+      top: 10px;
+      z-index: 100;
+      background: rgba(17, 24, 39, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      direction: ltr;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      box-shadow: 0 0 12px var(--accent-gold);
+    }
+
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+
+    .next-slot-pill {
+      direction: ltr;
+      background: linear-gradient(135deg, rgba(234, 179, 8, 0.16), rgba(34, 197, 94, 0.14));
+      border: 1px solid rgba(234, 179, 8, 0.4);
+      color: #fde047;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 140px 1fr auto;
+      gap: 8px;
+      direction: ltr;
+    }
+
+    select,
+    input {
+      background: #0b1120;
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      width: 100%;
+    }
+
+    select:focus,
+    input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .btn-batch {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn-batch:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-batch:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Sections */
+    .section-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .section-box.today-highlight {
+      background: linear-gradient(180deg, rgba(20, 42, 33, 0.75) 0%, var(--bg-card) 100%);
+      border: 1px solid rgba(34, 197, 94, 0.38);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      direction: ltr;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #f1f5f9;
+    }
+
+    .today-tag {
+      background: var(--accent-green);
+      color: #052e16;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+
+    .count-pill {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    /* Cards Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: #151f32;
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .card.scheduled-card {
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+
+    .card-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      background: #080c14;
+      overflow: hidden;
+    }
+
+    .card-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      direction: ltr;
+      gap: 6px;
+    }
+
+    .badge {
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .status-pill {
+      background: var(--bg-elevated);
+      color: #cbd5e1;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .status-pill.approved {
+      background: rgba(234, 179, 8, 0.2);
+      color: #fde047;
+      border: 1px solid rgba(234, 179, 8, 0.4);
+    }
+
+    .status-pill.scheduled,
+    .status-pill.published {
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
+    .slot-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #86efac;
+      direction: ltr;
+      text-align: left;
+      font-weight: 700;
+    }
+
+    .headline {
+      font-family: "Noto Nastaliq Urdu", serif;
+      font-size: 19px;
+      line-height: 2.05;
+      color: #facc15;
+    }
+
+    .caption {
+      font-family: "Noto Nastaliq Urdu", serif;
+      font-size: 14.5px;
+      line-height: 2.05;
+      color: #e2e8f0;
+    }
+
+    .tags {
+      font-size: 12.5px;
+      color: #38bdf8;
+      direction: ltr;
+      text-align: left;
+      word-break: break-word;
+    }
+
+    .ref-link {
+      font-size: 12px;
+      color: #94a3b8;
+      direction: ltr;
+      text-align: left;
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ref-link:hover {
+      color: #e2e8f0;
+      text-decoration: underline;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 8px;
+      direction: ltr;
+    }
+
+    .btn-approve,
+    .btn-reject {
+      padding: 12px 14px;
+      border: none;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      min-height: 44px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn-approve {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.3);
+    }
+
+    .btn-reject {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.38);
+    }
+
+    .btn-approve:active:not(:disabled),
+    .btn-reject:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-approve:disabled,
+    .btn-reject:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .empty-msg {
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      padding: 12px 4px;
+      direction: ltr;
+    }
+
+    /* Full-screen Loading Modal */
+    .loading-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+      direction: ltr;
+    }
+
+    .loading-backdrop.active {
+      display: flex;
+    }
+
+    .loading-modal {
+      background: #1e293b;
+      border: 1px solid rgba(59, 130, 246, 0.5);
+      border-radius: 18px;
+      padding: 26px 24px;
+      width: 100%;
+      max-width: 380px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border: 4px solid #334155;
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loading-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .loading-sub {
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+
+    /* Mobile Responsive Breakpoints */
+    @media (max-width: 680px) {
+      body {
+        padding: 10px;
+      }
+
+      .topbar {
+        position: static;
+        padding: 12px;
+      }
+
+      .filters {
+        grid-template-columns: 1fr;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section-box {
+        padding: 12px;
+      }
+
+      .headline {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="loadingPopup" class="loading-backdrop" aria-live="assertive" aria-busy="true">
+    <div class="loading-modal">
+      <div class="spinner"></div>
+      <div id="loadingTitle" class="loading-title">Scheduling Post...</div>
+      <div id="loadingSub" class="loading-sub">Please wait, do not tap other buttons until finished.</div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <h1>Khabar Point Queue</h1>
+        </div>
+        <div id="nextSlotBadge" class="next-slot-pill">Next Slot: Calculating...</div>
+      </div>
+
+      <div class="filters">
+        <select id="categoryFilter" aria-label="Filter by category">
+          <option value="ALL">All Categories</option>
+          <option value="Politics">Politics</option>
+          <option value="Business">Business</option>
+          <option value="Sports">Sports</option>
+          <option value="Crime">Crime</option>
+          <option value="Tech">Tech</option>
+          <option value="Other">Other</option>
+        </select>
+        <input id="searchInput" type="search" placeholder="Search headline or caption..." />
+        <button id="batchFbBtn" class="btn-batch" onclick="syncApprovedToFacebookBatch()">Sync Approved</button>
+      </div>
+    </header>
+
+    <!-- 1. Pending Review -->
+    <section class="section-box">
+      <div class="section-header">
+        <div class="section-title">Pending Review <span id="pendingCount" class="count-pill">0</span></div>
+      </div>
+      <div id="pendingGrid" class="grid">Loading posts...</div>
+    </section>
+
+    <!-- 2. Today Scheduled -->
+    <section class="section-box today-highlight">
+      <div class="section-header">
+        <div class="section-title">
+          Today Scheduled <span class="today-tag">TODAY</span>
+          <span id="todayCount" class="count-pill">0</span>
+        </div>
+      </div>
+      <div id="todayGrid" class="grid"></div>
+    </section>
+
+    <!-- 3. Last 7 Days -->
+    <section class="section-box">
+      <div class="section-header">
+        <div class="section-title">Last 7 Days <span id="last7Count" class="count-pill">0</span></div>
+      </div>
+      <div id="last7Grid" class="grid"></div>
+    </section>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://dyesiayysyzdklixsqnn.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_jHnmivl1uAikaPlm-s6t-A_uq_LAKUw";
+    const LOCAL_SCHEDULER_URL = "http://127.0.0.1:8787/schedule-post";
+
+    const SLOT_HOURS = [
+      [7, 0],
+      [10, 0],
+      [13, 0],
+      [16, 0],
+      [19, 0]
+    ];
+    const MIN_LEAD_MINUTES = 20;
+
+    let allPosts = [];
+    let isBusy = false;
+
+    function setBusyState(busy, title = "Scheduling Post...", sub = "Please wait, do not tap other buttons until finished.") {
+      isBusy = busy;
+      const popup = document.getElementById("loadingPopup");
+      const titleEl = document.getElementById("loadingTitle");
+      const subEl = document.getElementById("loadingSub");
+      if (titleEl) titleEl.textContent = title;
+      if (subEl) subEl.textContent = sub;
+      if (popup) popup.classList.toggle("active", busy);
+
+      document.querySelectorAll("button").forEach(btn => {
+        btn.disabled = busy;
+      });
+    }
+
+    function getPktNowParts() {
+      const now = new Date();
+      const pktStr = now.toLocaleString("en-CA", {
+        timeZone: "Asia/Karachi",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      });
+      const [datePart, timePart] = pktStr.split(", ");
+      const [y, m, d] = datePart.split("-").map(Number);
+      const [hh, mm] = timePart.split(":").map(Number);
+      return { y, m, d, hh, mm, dateStr: datePart, totalMinutes: hh * 60 + mm };
+    }
+
+    function generateCandidateSlotStrings(daysAhead = 14) {
+      const pkt = getPktNowParts();
+      const baseDateUtc = new Date(Date.UTC(pkt.y, pkt.m - 1, pkt.d));
+      const nowTotal = pkt.totalMinutes;
+      const slots = [];
+
+      for (let dayOffset = 0; dayOffset <= daysAhead; dayOffset++) {
+        const dt = new Date(baseDateUtc.getTime() + dayOffset * 86400000);
+        const y = dt.getUTCFullYear();
+        const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+        const d = String(dt.getUTCDate()).padStart(2, "0");
+        const dateStr = `${y}-${m}-${d}`;
+
+        for (const [hr, mn] of SLOT_HOURS) {
+          const slotTotal = hr * 60 + mn;
+          const diffMinutes = (dayOffset * 1440 + slotTotal) - nowTotal;
+          if (diffMinutes >= MIN_LEAD_MINUTES) {
+            const hh = String(hr).padStart(2, "0");
+            const mm = String(mn).padStart(2, "0");
+            slots.push({
+              dateStr,
+              label: `${dateStr} ${hh}:${mm} PKT`
+            });
+          }
+        }
+      }
+      return slots;
+    }
+
+    function getNextAvailableSlotLabel(excludePostId = null) {
+      const taken = new Set(
+        allPosts
+          .filter(p => {
+            if (excludePostId && String(p.id) === String(excludePostId)) return false;
+            const st = (p.status || "").toLowerCase();
+            return st !== "rejected" && p.scheduled_time;
+          })
+          .map(p => String(p.scheduled_time).trim())
+      );
+      const candidates = generateCandidateSlotStrings(14);
+      const nextSlot = candidates.find(s => !taken.has(s.label));
+      return nextSlot ? nextSlot.label : "No free slot in 14 days";
+    }
+
+    function parseSlotDate(scheduledTimeStr) {
+      if (!scheduledTimeStr) return null;
+      const match = String(scheduledTimeStr).match(/^(\d{4}-\d{2}-\d{2})/);
+      if (!match) return null;
+      const [y, m, d] = match[1].split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, d));
+    }
+
+    async function approvePost(postId, btnEl) {
+      if (isBusy) return;
+      const assignedSlot = getNextAvailableSlotLabel(postId);
+      setBusyState(true, "Approving & Scheduling...", `Target Slot: ${assignedSlot}`);
+      if (btnEl) btnEl.textContent = "Scheduling...";
+
+      const approvedPayload = {
+        status: "approved",
+        approved_at: new Date().toISOString(),
+        scheduled_time: assignedSlot
+      };
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/news_posts?id=eq.${encodeURIComponent(postId)}`, {
+          method: "PATCH",
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal"
+          },
+          body: JSON.stringify(approvedPayload)
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          alert(`Approve failed (${res.status}): ${errText}`);
+          return;
+        }
+
+        // Local PC server active ho to foran FB par schedule karein;
+        // Mobile / remote se khula ho to DB mein slot save ho chuka hai.
+        const isLocalHost = ["127.0.0.1", "localhost", ""].includes(window.location.hostname);
+        if (isLocalHost) {
+          try {
+            const schedRes = await fetch(LOCAL_SCHEDULER_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ post_id: postId })
+            });
+            const schedData = await schedRes.json();
+            if (!schedRes.ok || !schedData.ok) {
+              alert(`Approved in DB, lekin FB schedule error: ${schedData.error || schedRes.status}`);
+            }
+          } catch (_netErr) {
+            // Local server off ho to approved queue mein safe rahegi
+          }
+        }
+
+        await loadPosts();
+      } catch (err) {
+        alert(`Network error: ${err}`);
+      } finally {
+        setBusyState(false);
+      }
+    }
+
+    async function rejectPost(postId, btnEl) {
+      if (isBusy) return;
+      setBusyState(true, "Rejecting Post...", "Removing from queue...");
+      if (btnEl) btnEl.textContent = "Rejecting...";
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/news_posts?id=eq.${encodeURIComponent(postId)}`, {
+          method: "PATCH",
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal"
+          },
+          body: JSON.stringify({ status: "rejected" })
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          alert(`Reject failed (${res.status}): ${errText}`);
+          return;
+        }
+
+        await loadPosts();
+      } catch (err) {
+        alert(`Network error: ${err}`);
+      } finally {
+        setBusyState(false);
+      }
+    }
+
+    async function syncApprovedToFacebookBatch() {
+      if (isBusy) return;
+      const toSync = allPosts.filter(
+        p => ["approved", "scheduled"].includes((p.status || "").toLowerCase()) && !p.fb_post_id
+      );
+
+      if (!toSync.length) {
+        alert("Koi unscheduled approved post pending nahi hai.");
+        return;
+      }
+
+      setBusyState(true, "Syncing Approved Posts...", `Processing ${toSync.length} post(s)...`);
+
+      for (let i = 0; i < toSync.length; i++) {
+        const p = toSync[i];
+        setBusyState(true, `Scheduling ${i + 1} of ${toSync.length}...`, `Slot: ${p.scheduled_time || "Auto"}`);
+        try {
+          await fetch(LOCAL_SCHEDULER_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ post_id: p.id })
+          });
+        } catch (err) {
+          console.error("Batch error:", p.id, err);
+        }
+      }
+
+      await loadPosts();
+      setBusyState(false);
+    }
+
+    function cardHtml(p, isPending) {
+      const status = (p.status || "pending_review").toLowerCase();
+      const statusLabel =
+        status === "published" ? "Published" :
+        status === "scheduled" ? "Scheduled" :
+        status === "approved" ? "Approved (Queued)" : "Pending Review";
+      const statusClass =
+        status === "published" ? "published" :
+        status === "scheduled" ? "scheduled" :
+        status === "approved" ? "approved" : "";
+
+      return `
+        <article class="card ${!isPending ? "scheduled-card" : ""}">
+          ${p.image_url ? `
+            <div class="card-img-wrap">
+              <img src="${p.image_url}" alt="News Graphic" loading="lazy" />
+            </div>
+          ` : ""}
+          <div class="card-body">
+            <div class="meta">
+              <span class="badge">${p.category || "Other"}</span>
+              <span class="status-pill ${statusClass}">${statusLabel}</span>
+            </div>
+            ${!isPending && p.scheduled_time ? `<div class="slot-box">Slot: ${p.scheduled_time}</div>` : ""}
+            <div class="headline">${p.headline_ur || ""}</div>
+            <div class="caption">${p.caption_ur || ""}</div>
+            <div class="tags">${p.hashtags || ""}</div>
+            ${p.reference_url ? `<a class="ref-link" href="${p.reference_url}" target="_blank" rel="noopener">${p.reference_url}</a>` : ""}
+            ${isPending ? `
+              <div class="actions">
+                <button class="btn-approve" onclick="approvePost('${p.id}', this)">Approve</button>
+                <button class="btn-reject" onclick="rejectPost('${p.id}', this)">Reject</button>
+              </div>
+            ` : ""}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderAllSections() {
+      const cat = document.getElementById("categoryFilter").value;
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+      const nextSlotEl = document.getElementById("nextSlotBadge");
+      if (nextSlotEl) {
+        nextSlotEl.textContent = `Next Slot: ${getNextAvailableSlotLabel()}`;
+      }
+
+      const matchesFilter = p => {
+        if ((p.status || "").toLowerCase() === "rejected") return false;
+        const matchCat = cat === "ALL" || p.category === cat;
+        const hay = `${p.headline_ur || ""} ${p.caption_ur || ""} ${p.hashtags || ""}`.toLowerCase();
+        const matchQ = !q || hay.includes(q);
+        return matchCat && matchQ;
+      };
+
+      const filtered = allPosts.filter(matchesFilter);
+
+      const pendingPosts = filtered.filter(p => (p.status || "pending_review").toLowerCase() === "pending_review");
+      const scheduledPosts = filtered.filter(p => (p.status || "").toLowerCase() !== "pending_review");
+
+      const pkt = getPktNowParts();
+      const todayUtc = new Date(Date.UTC(pkt.y, pkt.m - 1, pkt.d));
+      const sevenDaysAgoUtc = new Date(todayUtc.getTime() - 7 * 86400000);
+
+      const todayPosts = scheduledPosts.filter(p => {
+        const d = parseSlotDate(p.scheduled_time);
+        return d && d.getTime() === todayUtc.getTime();
+      });
+
+      const last7Posts = scheduledPosts.filter(p => {
+        const d = parseSlotDate(p.scheduled_time);
+        if (!d) return false;
+        return d.getTime() < todayUtc.getTime() && d.getTime() >= sevenDaysAgoUtc.getTime();
+      });
+
+      document.getElementById("pendingCount").textContent = pendingPosts.length;
+      document.getElementById("todayCount").textContent = todayPosts.length;
+      document.getElementById("last7Count").textContent = last7Posts.length;
+
+      document.getElementById("pendingGrid").innerHTML = pendingPosts.length
+        ? pendingPosts.map(p => cardHtml(p, true)).join("")
+        : `<p class="empty-msg">No pending posts right now.</p>`;
+
+      document.getElementById("todayGrid").innerHTML = todayPosts.length
+        ? todayPosts.map(p => cardHtml(p, false)).join("")
+        : `<p class="empty-msg">No posts scheduled for today yet.</p>`;
+
+      document.getElementById("last7Grid").innerHTML = last7Posts.length
+        ? last7Posts.map(p => cardHtml(p, false)).join("")
+        : `<p class="empty-msg">No posts in the last 7 days.</p>`;
+    }
+
+    async function loadPosts() {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/news_posts?select=*&order=created_at.desc`, {
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+          }
+        });
+        allPosts = await res.json();
+        renderAllSections();
+      } catch (err) {
+        document.getElementById("pendingGrid").innerHTML = `<p class="empty-msg">Error loading posts: ${err}</p>`;
+      }
+    }
+
+    document.getElementById("categoryFilter").addEventListener("change", renderAllSections);
+    document.getElementById("searchInput").addEventListener("input", renderAllSections);
+    loadPosts();
+  </script>
+</body>
+
+</html>
