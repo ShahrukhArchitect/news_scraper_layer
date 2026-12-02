@@ -14,10 +14,41 @@
     "requires_js": false
   },
   {
-    "name": "City 42",
+    "name": "Express News",
     "type": "rss",
-    "url": "https://www.city42.tv/government-of-punjab",
+    "url": "https://www.express.pk/feed/",
     "category": "Pakistan",
     "requires_js": false
+  },
+  {
+    "name": "ARY News",
+    "type": "rss",
+    "url": "https://arynews.tv/en/feed/",
+    "category": "Pakistan",
+    "requires_js": false
+  },
+  {
+    "name": "Dunya News",
+    "type": "html",
+    "url": "https://dunyanews.tv/",
+    "category": "Pakistan",
+    "requires_js": true,
+    "link_selector": "a[href*='/news/'], a[href*='/pakistan/']"
+  },
+  {
+    "name": "Hum News",
+    "type": "html",
+    "url": "https://www.humnews.pk/",
+    "category": "Pakistan",
+    "requires_js": true,
+    "link_selector": "a[href*='/latest/'], a[href*='/pakistan/'], a[href*='/news/']"
+  },
+  {
+    "name": "The News",
+    "type": "html",
+    "url": "https://www.thenews.pk/",
+    "category": "Pakistan",
+    "requires_js": true,
+    "link_selector": "a[href*='/latest/'], a[href*='/national/']"
   }
 ]
