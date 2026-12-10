@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 1080px;
+      height: 1350px;
+      overflow: hidden;
+      background: #050505;
+      font-family: "Montserrat", "Arial Black", Impact, sans-serif;
+    }
+
+    .canvas {
+      position: relative;
+      width: 1080px;
+      height: 1350px;
+      overflow: hidden;
+      background: #050505;
+    }
+
+    .photo-area {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1350px;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .photo-area img.news-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      display: block;
+    }
+
+    .top-left-shadow {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 540px;
+      height: 360px;
+      background: radial-gradient(
+        ellipse at 0% 0%,
+        rgba(0, 0, 0, 0.88) 0%,
+        rgba(0, 0, 0, 0.58) 42%,
+        rgba(0, 0, 0, 0) 75%
+      );
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .bottom-scrim {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 670px;
+      background: linear-gradient(
+        180deg,
+        rgba(5, 5, 5, 0) 0%,
+        rgba(5, 5, 5, 0.58) 28%,
+        rgba(5, 5, 5, 0.9) 65%,
+        rgba(5, 5, 5, 0.98) 100%
+      );
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .brand-header {
+      position: absolute;
+      top: 30px;
+      left: 34px;
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.9));
+    }
+
+    .brand-logo-slot {
+      display: none;
+      width: 64px;
+      height: 64px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: transparent;
+    }
+
+    .brand-logo-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .brand-title {
+      font-family: "Montserrat", "Arial Black", Impact, sans-serif;
+      font-size: 40px;
+      font-weight: 900;
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      max-width: 230px;
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.95);
+    }
+
+    .headline-box {
+      position: absolute;
+      left: 38px;
+      right: 38px;
+      bottom: 84px;
+      max-height: 560px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      text-align: center;
+    }
+
+    .headline-text {
+      width: 100%;
+      font-family: "Montserrat", "Arial Black", Impact, sans-serif;
+      font-size: 78px;
+      font-weight: 900;
+      line-height: 1.24;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      text-shadow: 0 5px 18px rgba(0, 0, 0, 0.85);
+      word-wrap: break-word;
+    }
+
+    .hl-words {
+      background: #f97316;
+      color: #050505;
+      font-weight: 900;
+      text-shadow: none;
+      padding: 2px 14px 4px 14px;
+      border-radius: 6px;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .footer-tag {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 24px;
+      z-index: 20;
+      text-align: center;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: rgba(255, 255, 255, 0.85);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="canvas">
+    <div class="photo-area">
+      <img id="newsPhoto" class="news-photo" src="{{NEWS_IMAGE}}" alt="News Image" />
+    </div>
+
+    <div class="top-left-shadow"></div>
+    <div class="bottom-scrim"></div>
+
+    <div class="brand-header">
+      <div class="brand-logo-slot" id="brandLogoSlot">
+        <img id="brandLogoImg" src="{{LOGO_IMAGE}}" alt="Starting Pakistan Logo" />
+      </div>
+      <div class="brand-title">Starting Pakistan</div>
+    </div>
+
+    <div class="headline-box">
+      <div
+        id="headline"
+        class="headline-text"
+        data-en="{{HEADLINE_EN}}"
+        data-title="{{TITLE}}"
+      >{{HEADLINE_UR}}</div>
+    </div>
+
+    <div class="footer-tag">FOLLOW US: @STARTINGPAKISTAN</div>
+  </div>
+
+  <script>
+    (function () {
+      const logoImg = document.getElementById("brandLogoImg");
+      const logoSlot = document.getElementById("brandLogoSlot");
+      if (logoImg && logoSlot) {
+        const src = logoImg.getAttribute("src") || "";
+        if (src && !src.includes("{{LOGO_IMAGE}}")) {
+          logoImg.onload = function () {
+            logoSlot.style.display = "inline-flex";
+          };
+          logoImg.onerror = function () {
+            logoSlot.style.display = "none";
+          };
+        }
+      }
+
+      const box = document.querySelector(".headline-box");
+      const el = document.getElementById("headline");
+      if (!box || !el) return;
+
+      const isPlaceholder = (v) => !v || /\{\{.*?\}\}/.test(v);
+      let raw = (el.textContent || "").trim().replace(/\s+/g, " ");
+      if (isPlaceholder(raw) || /[\u0600-\u06FF]/.test(raw)) {
+        const altEn = (el.getAttribute("data-en") || "").trim().replace(/\s+/g, " ");
+        const altTitle = (el.getAttribute("data-title") || "").trim().replace(/\s+/g, " ");
+        if (!isPlaceholder(altEn) && !/[\u0600-\u06FF]/.test(altEn)) {
+          raw = altEn;
+        } else if (!isPlaceholder(altTitle) && !/[\u0600-\u06FF]/.test(altTitle)) {
+          raw = altTitle;
+        } else {
+          raw = "Green Entertainment's TV broadcasts were suspended after its master control room was destroyed";
+        }
+      }
+
+      const words = raw.split(" ");
+      const photoEl = document.getElementById("newsPhoto");
+      const photoSrc = photoEl ? (photoEl.getAttribute("src") || "") : "";
+      const seedStr = raw + "|" + (isPlaceholder(photoSrc) ? "" : photoSrc);
+
+      let hash = 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash = (hash * 31 + seedStr.charCodeAt(i)) >>> 0;
+      }
+
+      const highlightLen = words.length >= 3 ? (2 + (hash % 2)) : words.length;
+      const maxStart = Math.max(0, words.length - highlightLen);
+      const startIdx = maxStart > 0 ? (hash % (maxStart + 1)) : 0;
+      const endIdx = startIdx + highlightLen;
+
+      const rendered = words
+        .map((w, i) => {
+          if (i === startIdx) {
+            const inner = words.slice(startIdx, endIdx).join(" ");
+            return `<span class="hl-words">${inner}</span>`;
+          }
+          if (i > startIdx && i < endIdx) {
+            return null;
+          }
+          return w;
+        })
+        .filter(Boolean)
+        .join(" ");
+
+      el.innerHTML = rendered;
+
+      let size = 78;
+      el.style.fontSize = size + "px";
+      while (size > 44) {
+        const tooTall = el.getBoundingClientRect().height > 540 || el.scrollHeight > 540;
+        const tooWide = el.scrollWidth > el.clientWidth;
+        if (!tooTall && !tooWide) break;
+        size -= 2;
+        el.style.fontSize = size + "px";
+      }
+    })();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 1080px;
+      height: 1350px;
+      overflow: hidden;
+      background: #051636;
+      font-family: "Montserrat", "Arial Black", Impact, system-ui, sans-serif;
+    }
+
+    .canvas {
+      position: relative;
+      width: 1080px;
+      height: 1350px;
+      overflow: hidden;
+      background: #051636;
+    }
+
+    .photo-area {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 750px;
+      overflow: hidden;
+      background: #051636;
+      z-index: 2;
+    }
+
+    .photo-area img.news-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 15%;
+      display: block;
+    }
+
+    .photo-fade {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 480px;
+      height: 280px;
+      background: linear-gradient(
+        180deg,
+        rgba(5, 22, 54, 0) 0%,
+        rgba(5, 22, 54, 0.55) 55%,
+        rgba(5, 22, 54, 0.96) 88%,
+        #051636 100%
+      );
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .navy-body {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 710px;
+      bottom: 0;
+      background: #051636;
+      z-index: 5;
+    }
+
+    .brand-header {
+      position: absolute;
+      top: 26px;
+      left: 34px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.65));
+    }
+
+    .brand-title {
+      font-size: 46px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+      max-width: 240px;
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.85);
+    }
+
+    .headline-wrap {
+      position: absolute;
+      left: 48px;
+      right: 42px;
+      top: 722px;
+      height: 480px;
+      display: flex;
+      align-items: stretch;
+      z-index: 20;
+    }
+
+    .gold-bar {
+      width: 14px;
+      background: #eab308;
+      border-radius: 2px;
+      margin-right: 28px;
+      flex-shrink: 0;
+    }
+
+    .headline-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .headline-text {
+      width: 100%;
+      font-family: "Montserrat", "Arial Black", Impact, system-ui, sans-serif;
+      font-size: 82px;
+      font-weight: 900;
+      line-height: 1.16;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      white-space: normal;
+      word-break: break-word;
+    }
+
+    .gold-word {
+      color: #eab308;
+      font-weight: 900;
+    }
+
+    .footer-center {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 22px;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .social-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .social-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #ffffff;
+      color: #051636;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+    }
+
+    .fb-glyph {
+      font-size: 28px;
+      line-height: 1;
+      margin-top: 4px;
+    }
+
+    .ig-glyph {
+      width: 22px;
+      height: 22px;
+      border: 3px solid #051636;
+      border-radius: 6px;
+      position: relative;
+      display: inline-block;
+    }
+
+    .ig-glyph::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border: 2.5px solid #051636;
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .handle-text {
+      font-size: 28px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="canvas">
+    <div class="photo-area">
+      <img id="newsPhoto" class="news-photo" src="{{NEWS_IMAGE}}" alt="News Image" />
+    </div>
+
+    <div class="photo-fade"></div>
+    <div class="navy-body"></div>
+
+    <div class="brand-header">
+      <div id="brandTitle" class="brand-title">Pakistan Logs</div>
+    </div>
+
+    <div class="headline-wrap">
+      <div class="gold-bar"></div>
+      <div class="headline-box">
+        <div
+          id="headline"
+          class="headline-text"
+          data-en="{{HEADLINE_EN}}"
+          data-title="{{TITLE}}"
+        >{{HEADLINE_UR}}</div>
+      </div>
+    </div>
+
+    <div class="footer-center">
+      <div class="social-row">
+        <span class="social-circle"><span class="fb-glyph">f</span></span>
+        <span class="social-circle"><span class="ig-glyph"></span></span>
+      </div>
+      <div class="handle-text">@pakistanlogs</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const brandEl = document.getElementById("brandTitle");
+      if (brandEl) {
+        const text = brandEl.textContent.trim();
+        const parts = text.split(/\s+/);
+        if (parts.length >= 2) {
+          brandEl.innerHTML = parts[0] + "<br>" + parts.slice(1).join(" ");
+        }
+      }
+
+      const el = document.getElementById("headline");
+      const box = document.querySelector(".headline-box");
+      if (!el || !box) return;
+
+      const isPlaceholder = (v) => !v || /\{\{.*?\}\}/.test(v);
+      let raw = (el.textContent || "").trim().replace(/\s+/g, " ");
+      if (isPlaceholder(raw) || /[\u0600-\u06FF]/.test(raw)) {
+        const altEn = (el.getAttribute("data-en") || "").trim().replace(/\s+/g, " ");
+        const altTitle = (el.getAttribute("data-title") || "").trim().replace(/\s+/g, " ");
+        if (!isPlaceholder(altEn) && !/[\u0600-\u06FF]/.test(altEn)) {
+          raw = altEn;
+        } else if (!isPlaceholder(altTitle) && !/[\u0600-\u06FF]/.test(altTitle)) {
+          raw = altTitle;
+        } else {
+          raw = "No formal talks with PPP on new provinces, says Tariq Fazal Chaudhry";
+        }
+      }
+
+      const words = raw.split(" ");
+      const skipWords = new Set(["a", "an", "the", "and", "or", "for", "to", "in", "on", "of", "with", "is", "are"]);
+      let highlighted = 0;
+
+      const formattedWords = words.map((w, idx) => {
+        const plain = w.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+        const shouldHighlight =
+          plain.length >= 3 &&
+          !skipWords.has(plain) &&
+          (idx === 0 || (idx > 0 && idx % 3 === 1)) &&
+          highlighted < 3;
+
+        if (shouldHighlight) {
+          highlighted += 1;
+          return `<span class="gold-word">${w}</span>`;
+        }
+        return w;
+      });
+
+      el.innerHTML = formattedWords.join(" ");
+
+      let fontSize = 82;
+      el.style.fontSize = fontSize + "px";
+      while (fontSize > 48 && el.getBoundingClientRect().height > 460) {
+        fontSize -= 2;
+        el.style.fontSize = fontSize + "px";
+      }
+    })();
+  </script>
+</body>
+
+</html>

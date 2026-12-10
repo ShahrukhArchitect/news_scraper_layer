@@ -29,7 +29,6 @@ LOOKAHEAD_DAYS = 14
 FIXED_BRAND_TAG = "#KhabarPoint"
 DISCLAIMER_LINE = (
     "Disclaimer: This post is only published for educational and informational purposes. "
-    "All rights and credits belong to the respective original news sources."
 )
 
 logging.basicConfig(

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Noto+Nastaliq+Urdu:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 1080px;
+      height: 1350px;
+      overflow: hidden;
+      background: #06183b;
+      font-family: "Noto Nastaliq Urdu", serif;
+    }
+
+    .canvas {
+      position: relative;
+      width: 1080px;
+      height: 1350px;
+      overflow: hidden;
+      background-color: #06183b;
+      background-image:
+        linear-gradient(30deg, rgba(18, 52, 110, 0.38) 12%, transparent 12.5%, transparent 87%, rgba(18, 52, 110, 0.38) 87.5%, rgba(18, 52, 110, 0.38)),
+        linear-gradient(150deg, rgba(18, 52, 110, 0.38) 12%, transparent 12.5%, transparent 87%, rgba(18, 52, 110, 0.38) 87.5%, rgba(18, 52, 110, 0.38)),
+        linear-gradient(30deg, rgba(18, 52, 110, 0.38) 12%, transparent 12.5%, transparent 87%, rgba(18, 52, 110, 0.38) 87.5%, rgba(18, 52, 110, 0.38)),
+        linear-gradient(150deg, rgba(18, 52, 110, 0.38) 12%, transparent 12.5%, transparent 87%, rgba(18, 52, 110, 0.38) 87.5%, rgba(18, 52, 110, 0.38)),
+        linear-gradient(60deg, rgba(12, 36, 79, 0.48) 25%, transparent 25.5%, transparent 75%, rgba(12, 36, 79, 0.48) 75%, rgba(12, 36, 79, 0.48)),
+        linear-gradient(60deg, rgba(12, 36, 79, 0.48) 25%, transparent 25.5%, transparent 75%, rgba(12, 36, 79, 0.48) 75%, rgba(12, 36, 79, 0.48));
+      background-size: 96px 168px;
+      background-position: 0 0, 0 0, 48px 84px, 48px 84px, 0 0, 48px 84px;
+    }
+
+    /* Upper news photo */
+    .photo-area {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 755px;
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    .photo-area img.news-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 15%;
+      display: block;
+    }
+
+    /* Subtle dark top-left scrim so white page title stays crisp */
+    .top-left-scrim {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 480px;
+      height: 300px;
+      background: radial-gradient(
+        ellipse at 0% 0%,
+        rgba(4, 15, 38, 0.72) 0%,
+        rgba(4, 15, 38, 0.35) 48%,
+        rgba(4, 15, 38, 0) 78%
+      );
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* Top-left brand title */
+    .brand-header {
+      position: absolute;
+      top: 26px;
+      left: 30px;
+      z-index: 20;
+      direction: ltr;
+      text-align: left;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.75));
+    }
+
+    .brand-title {
+      font-family: "Montserrat", "Arial Black", sans-serif;
+      font-size: 46px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+      max-width: 240px;
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.9);
+    }
+
+    /* Inset white headline card with left/right bg visible + yellow bottom border */
+    .headline-card {
+      position: absolute;
+      left: 40px;
+      right: 40px;
+      top: 685px;
+      height: 575px;
+      background: #ffffff;
+      border-bottom: 16px solid #f5c400;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 28px 20px 28px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    .headline-box {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .headline-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .hl-line {
+      font-family: "Noto Nastaliq Urdu", serif;
+      font-weight: 700;
+      font-size: 72px;
+      line-height: 1.92;
+      color: #0b4da2;
+      white-space: nowrap;
+      padding: 2px 14px;
+      display: inline-block;
+      max-width: 100%;
+    }
+
+    /* Bottom centered social icons + @awamkiawaz */
+    .footer-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 90px;
+      z-index: 20;
+      direction: ltr;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .social-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #f5c400;
+      color: #06183b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Montserrat", sans-serif;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .fb-glyph {
+      font-size: 28px;
+      line-height: 1;
+      margin-top: 4px;
+    }
+
+    .ig-glyph {
+      width: 22px;
+      height: 22px;
+      border: 3px solid #06183b;
+      border-radius: 6px;
+      position: relative;
+      display: inline-block;
+    }
+
+    .ig-glyph::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border: 2.5px solid #06183b;
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .handle-text {
+      font-family: "Montserrat", sans-serif;
+      font-size: 32px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="canvas">
+    <div class="photo-area">
+      <img class="news-photo" src="{{NEWS_IMAGE}}" alt="News Image" />
+    </div>
+
+    <div class="top-left-scrim"></div>
+
+    <div class="brand-header">
+      <div id="brandTitle" class="brand-title">Awam ki Awaz</div>
+    </div>
+
+    <div class="headline-card">
+      <div class="headline-box">
+        <div id="headline" class="headline-stack">{{HEADLINE_UR}}</div>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span class="social-circle"><span class="fb-glyph">f</span></span>
+      <span class="social-circle"><span class="ig-glyph"></span></span>
+      <span class="handle-text">@awamkiawaz</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const brandEl = document.getElementById("brandTitle");
+      if (brandEl) {
+        const text = brandEl.textContent.trim();
+        const parts = text.split(/\s+/);
+        if (parts.length >= 2) {
+          brandEl.innerHTML = parts[0] + " " + parts[1] + "<br>" + parts.slice(2).join(" ");
+        }
+      }
+
+      const box = document.getElementById("headline");
+      const card = document.querySelector(".headline-box");
+      if (!box || !card) return;
+
+      const rawText = box.textContent.trim().replace(/\s+/g, " ");
+      if (!rawText) return;
+
+      const words = rawText.split(/\s+/);
+      const mid = Math.ceil(words.length / 2);
+      const lines = [words.slice(0, mid).join(" "), words.slice(mid).join(" ")].filter(Boolean);
+
+      box.innerHTML = lines
+        .map(line => `<div class="hl-line">${line}</div>`)
+        .join("");
+
+      const allLineEls = Array.from(box.querySelectorAll(".hl-line"));
+      const maxWidth = card.clientWidth - 36;
+      const maxHeight = card.clientHeight - 24;
+
+      let currentSize = parseFloat(getComputedStyle(allLineEls[0]).fontSize) || 72;
+      while (currentSize > 34) {
+        const tooWide = allLineEls.some(el => {
+          const rectW = el.getBoundingClientRect().width;
+          return Math.max(el.scrollWidth, rectW) > maxWidth;
+        });
+        const tooTall = box.scrollHeight > maxHeight;
+        if (!tooWide && !tooTall) break;
+        currentSize -= 2;
+        allLineEls.forEach(el => {
+          el.style.fontSize = currentSize + "px";
+        });
+      }
+    })();
+  </script>
+</body>
+
+</html>

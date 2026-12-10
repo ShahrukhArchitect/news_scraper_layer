@@ -1,0 +1,71 @@
+[
+    {
+        "page_name": "Khabar Point",
+        "template_bg": "templates/khabar_point_template.jpg",
+        "template_html": "templates/post_template_khabar_point.html",
+        "brand_tag": "#KhabarPoint",
+        "width": 1080,
+        "height": 1350
+    },
+    {
+        "page_name": "Awami Point",
+        "template_bg": "templates/awami_point_template.jpg",
+        "template_html": "templates/post_template_awami_point.html",
+        "brand_tag": "#AwamiPoint",
+        "logo_path": "templates/awami_point_logo.png",
+        "width": 1080,
+        "height": 1080
+    },
+    {
+        "page_name": "Awam ki Awaz",
+        "template_bg": "templates/awam_ki_awaz_template.jpg",
+        "template_html": "templates/post_template_awam_ki_awaz.html",
+        "brand_tag": "#AwamKiAwaz",
+        "width": 1080,
+        "height": 1350
+    },
+    {
+        "page_name": "Siyasi Videos",
+        "template_bg": "templates/siyasi_videos_template.jpg",
+        "template_html": "templates/post_template_siyasi_videos.html",
+        "brand_tag": "#SiyasiVideos",
+        "width": 1080,
+        "height": 1350
+    },
+    {
+        "page_name": "Pakistan Logs",
+        "template_bg": "templates/pakistan_logs_template.png",
+        "template_html": "templates/post_template_pakistan_logs.html",
+        "logo_path": "templates/pakistani_logs_logo.png",
+        "brand_tag": "#PakistanLogs",
+        "language": "en",
+        "categories": [
+            "Economic",
+            "Business",
+            "Growth",
+            "Finance",
+            "Tech",
+            "Automobile"
+        ],
+        "width": 1080,
+        "height": 1350
+    },
+    {
+        "page_name": "Starting Pakistan",
+        "template_bg": "templates/starting_pakistan_bg.jpg",
+        "template_html": "templates/post_template_starting_pakistan.html",
+        "logo_path": "templates/starting_pakistan_logo.png",
+        "brand_tag": "#StartingPakistan",
+        "language": "en",
+        "categories": [
+            "Tech",
+            "Real Estate",
+            "Startups",
+            "Innovation",
+            "Lifestyle",
+            "Dramas"
+        ],
+        "width": 1080,
+        "height": 1350
+    }
+]

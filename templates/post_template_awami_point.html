@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+
+<head>
+    <meta charset="UTF-8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@600;700&display=swap"
+        rel="stylesheet" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 1080px;
+            height: 1080px;
+            overflow: hidden;
+            background: #000000;
+        }
+
+        .canvas {
+            position: relative;
+            width: 1080px;
+            height: 1080px;
+            background-image: url("{{TEMPLATE_BG}}");
+            background-size: 1080px 1080px;
+            background-position: center top;
+            background-repeat: no-repeat;
+        }
+
+        .photo-frame {
+            position: absolute;
+            left: 24px;
+            right: 24px;
+            top: 26px;
+            height: 530px;
+            background: #000000;
+            z-index: 5;
+        }
+
+        .photo-slot {
+            position: absolute;
+            inset: 8px;
+            overflow: hidden;
+            background: #000000;
+            border: none;
+            z-index: 1;
+        }
+
+        .photo-slot img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center top;
+            border: none;
+            display: block;
+        }
+
+        .dash-overlay {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .ap-mark {
+            position: absolute;
+            top: 50px;
+            right: 50px;
+            z-index: 30;
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            direction: ltr;
+            unicode-bidi: isolate;
+            font-family: Arial, Helvetica, sans-serif;
+            font-weight: 800;
+            font-size: 44px;
+            line-height: 1;
+            letter-spacing: 2px;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .ap-a {
+            position: relative;
+            z-index: 1;
+            color: #fed800;
+            -webkit-text-stroke: 4px #07090e;
+            paint-order: stroke fill;
+            text-shadow: 4px 5px 0 #07090e, 0 8px 16px rgba(0, 0, 0, 0.65);
+        }
+
+        .ap-p {
+            position: relative;
+            z-index: 2;
+            margin-left: -4px;
+            color: #22c55e;
+            -webkit-text-stroke: 4px #07090e;
+            paint-order: stroke fill;
+            text-shadow: 4px 5px 0 #07090e, 0 8px 16px rgba(0, 0, 0, 0.65);
+        }
+
+        .ap-mark {
+            position: absolute;
+            z-index: 30;
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            direction: ltr;
+            unicode-bidi: isolate;
+            font-family: Arial, Helvetica, sans-serif;
+            font-weight: 800;
+            font-size: 46px;
+            line-height: 1;
+            letter-spacing: 2px;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .ap-a,
+        .ap-p {
+            color: #fed800;
+            -webkit-text-stroke: 3px #090b10;
+            paint-order: stroke fill;
+            text-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+        }
+
+        .headline-box {
+            position: absolute;
+            left: 24px;
+            right: 24px;
+            top: 574px;
+            height: 420px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 6px 14px;
+            z-index: 15;
+        }
+
+        .headline-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            width: 100%;
+        }
+
+        .hl-line {
+            font-family: "Noto Nastaliq Urdu", serif;
+            font-weight: 700;
+            font-size: 74px;
+            line-height: 2.15;
+            color: #ffffff;
+            border: none;
+            white-space: nowrap;
+            padding: 4px 28px;
+            border-radius: 14px;
+            display: inline-block;
+        }
+
+        .hl-line.yellow-highlight {
+            background: #fed800;
+            color: #000000;
+            box-shadow: 0 6px 20px rgba(254, 216, 0, 0.22);
+            border: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="canvas">
+        <div class="ap-mark" aria-label="AP">
+            <span class="ap-a">A</span>
+            <span class="ap-p">P</span>
+        </div>
+
+        <div class="photo-frame">
+            <div class="photo-slot">
+                <img src="{{NEWS_IMAGE}}" alt="News Image" />
+            </div>
+
+            <svg class="dash-overlay" viewBox="0 0 1032 530" preserveAspectRatio="none">
+                <rect x="5" y="5" width="1022" height="520" fill="none" stroke="#fed800" stroke-width="10"
+                    stroke-dasharray="38 18" />
+            </svg>
+        </div>
+
+        <div class="headline-box">
+            <div id="headline" class="headline-stack">{{HEADLINE_UR}}</div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const box = document.getElementById("headline");
+            if (!box) return;
+            const rawText = box.textContent.trim();
+            if (!rawText) return;
+
+            const words = rawText.split(/\s+/);
+            const mid = Math.ceil(words.length / 2);
+            const line1 = words.slice(0, mid).join(" ");
+            const line2 = words.slice(mid).join(" ");
+            const lines = [line1, line2].filter(Boolean);
+
+            let hash = 0;
+            for (let i = 0; i < rawText.length; i++) {
+                hash = (hash * 31 + rawText.charCodeAt(i)) >>> 0;
+            }
+            const highlightIdx = lines.length > 1 ? (hash % 2) : 0;
+
+            box.innerHTML = lines
+                .map((line, i) => `<div class="hl-line ${i === highlightIdx ? "yellow-highlight" : ""}">${line}</div>`)
+                .join("");
+
+            const allLineEls = Array.from(box.querySelectorAll(".hl-line"));
+            const maxWidth = box.clientWidth - 20;
+            const maxHeight = 402;
+
+            let currentSize = parseFloat(getComputedStyle(allLineEls[0]).fontSize) || 74;
+            while (currentSize > 34) {
+                const tooWide = allLineEls.some(el => el.scrollWidth > maxWidth);
+                const tooTall = box.scrollHeight > maxHeight;
+                if (!tooWide && !tooTall) break;
+                currentSize -= 2;
+                allLineEls.forEach(el => {
+                    el.style.fontSize = currentSize + "px";
+                });
+            }
+        })();
+    </script>
+</body>
+
+</html>

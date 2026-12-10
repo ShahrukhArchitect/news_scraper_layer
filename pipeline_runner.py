@@ -21,20 +21,97 @@ load_dotenv()
 
 RAW_FILE = Path("output/raw_articles.json")
 RULES_FILE = Path("config/filter_rules.json")
+PAGES_FILE = Path("config/pages.json")
 POSTS_JSON = Path("output/classified_urdu_posts.json")
 IMAGES_DIR = Path("output/generated_images")
 RENDERED_DIR = Path("output/rendered_posts")
 SHEET_CSV = Path("output/posts_sheet.csv")
-TEMPLATE_BG = Path("templates/base_template.jpg")
-TEMPLATE_HTML = Path("templates/post_template.html")
 
 DEFAULT_CATEGORIES = ["Politics", "Business", "Sports", "Crime", "Tech", "Other"]
-FIXED_BRAND_TAG = "#KhabarPoint"
+DEFAULT_BRAND_TAG = "#KhabarPoint"
 DISCLAIMER_LINE = (
     "Disclaimer: This post is only published for educational and informational purposes. "
-    "All rights and credits belong to the respective original news sources."
 )
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+
+DEFAULT_PAGES = [
+    {
+        "page_name": "Khabar Point",
+        "template_bg": "templates/khabar_point_template.jpg",
+        "template_html": "templates/post_template_khabar_point.html",
+        "brand_tag": "#KhabarPoint",
+        "width": 1080,
+        "height": 1350,
+    },
+    {
+        "page_name": "Awami Point",
+        "template_bg": "templates/awami_point_template.jpg",
+        "template_html": "templates/post_template_awami_point.html",
+        "brand_tag": "#AwamiPoint",
+        "logo_path": "templates/awami_point_logo.png",
+        "width": 1080,
+        "height": 1080,
+    },
+]
+
+
+def slugify(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", (name or "page").lower()).strip("_") or "page"
+
+
+def has_urdu_script(text: str) -> bool:
+    return bool(re.search(r"[\u0600-\u06FF]", text or ""))
+
+
+def is_english_page(page_cfg: dict) -> bool:
+    return (page_cfg.get("language") or "ur").strip().lower() == "en"
+
+
+def load_pages() -> list[dict]:
+    if PAGES_FILE.exists():
+        try:
+            data = json.loads(PAGES_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, list) and data:
+                return data
+        except Exception as e:
+            print(f"[!] Warning reading {PAGES_FILE}: {e}")
+    return DEFAULT_PAGES
+
+
+def resolve_page_config(page_name: str | None, pages: list[dict], fallback_idx: int = 0) -> dict:
+    clean = (page_name or "").strip().lower()
+    if clean:
+        for pg in pages:
+            if (pg.get("page_name") or "").strip().lower() == clean:
+                return pg
+    return pages[fallback_idx % len(pages)]
+
+
+def normalize_brand_tag(tag: str | None, fallback: str = DEFAULT_BRAND_TAG) -> str:
+    raw = (tag or fallback or DEFAULT_BRAND_TAG).strip()
+    cleaned = re.sub(r"[^\w\u0600-\u06FF#]", "", raw)
+    if not cleaned:
+        return DEFAULT_BRAND_TAG
+    return cleaned if cleaned.startswith("#") else "#" + cleaned
+
+
+def get_target_size(page_cfg: dict, bg_path: Path) -> tuple[int, int]:
+    vp = page_cfg.get("viewport") or {}
+    w = page_cfg.get("width") if page_cfg.get("width") is not None else vp.get("width")
+    h = page_cfg.get("height") if page_cfg.get("height") is not None else vp.get("height")
+    if isinstance(w, int) and isinstance(h, int) and w > 0 and h > 0:
+        return w, h
+
+    if bg_path.exists():
+        try:
+            with Image.open(bg_path) as im:
+                bw, bh = im.size
+                if bw > 0 and bh > 0:
+                    return bw, bh
+        except Exception:
+            pass
+
+    return 1080, 1350
 
 
 def get_api_keys() -> list[str]:
@@ -54,22 +131,23 @@ def get_api_keys() -> list[str]:
     return keys
 
 
-def format_full_fb_caption(paragraph: str, hashtags: str) -> str:
+def ensure_brand_hashtag(hashtags: str, brand_tag: str = DEFAULT_BRAND_TAG) -> str:
+    brand = normalize_brand_tag(brand_tag)
+    tags = [t.strip() for t in (hashtags or "").split() if t.strip()]
+    if not any(t.lower() == brand.lower() for t in tags):
+        tags.append(brand)
+    return " ".join(tags)
+
+
+def format_full_fb_caption(paragraph: str, hashtags: str, brand_tag: str = DEFAULT_BRAND_TAG) -> str:
     clean_para = (paragraph or "").strip()
-    clean_tags = ensure_brand_hashtag(hashtags)
+    clean_tags = ensure_brand_hashtag(hashtags, brand_tag=brand_tag)
     parts = [p for p in (clean_para, DISCLAIMER_LINE, clean_tags) if p]
     return "\n\n".join(parts)
 
 
-def ensure_brand_hashtag(hashtags: str) -> str:
-    tags = [t.strip() for t in (hashtags or "").split() if t.strip()]
-    if not any(t.lower() == FIXED_BRAND_TAG.lower() for t in tags):
-        tags.append(FIXED_BRAND_TAG)
-    return " ".join(tags)
-
-
 def clean_headline_ending(text: str) -> str:
-    cleaned = text.strip().strip('"').strip("'").strip()
+    cleaned = (text or "").strip().strip('"').strip("'").strip()
     cleaned = re.sub(r"[۔.\-–—ـ]+\s*$", "", cleaned).strip()
     return cleaned
 
@@ -141,19 +219,39 @@ def load_categories() -> list[str]:
     return DEFAULT_CATEGORIES
 
 
-def fallback_hashtags(category: str) -> str:
+def get_page_categories(page_cfg: dict, default_cats: list[str]) -> list[str]:
+    page_cats = [str(c).strip() for c in (page_cfg.get("categories") or []) if str(c).strip()]
+    return page_cats if page_cats else default_cats
+
+
+def fallback_hashtags(category: str, brand_tag: str = DEFAULT_BRAND_TAG) -> str:
     mapping = {
         "Politics": "#pakistanPolitics #politicalNews #breakingNews",
         "Business": "#pakistanEconomy #businessNews #marketUpdate",
+        "Economic": "#pakistanEconomy #economicUpdate #financeNews",
+        "Growth": "#economicGrowth #pakistanBusiness #development",
+        "Finance": "#financeNews #pakistanMarkets #investmentUpdate",
+        "Automobile": "#autoNews #pakistanAuto #evUpdate",
+        "Real Estate": "#pakistanRealEstate #propertyNews #urbanDevelopment",
+        "Startups": "#pakistanStartups #entrepreneurship #startupEcosystem",
+        "Innovation": "#innovation #futureTech #digitalTransformation",
+        "Lifestyle": "#pakistanLifestyle #cultureUpdate #trendingNow",
+        "Dramas": "#pakistaniDramas #entertainmentNews #tvUpdate",
         "Sports": "#sportsNews #pakistanSports #matchUpdate",
         "Crime": "#crimeControl #policeArrest #lawAndOrder",
         "Tech": "#techNews #digitalPakistan #scienceTech",
         "Other": "#pakistanNews #breakingNews #latestUpdates",
     }
-    return ensure_brand_hashtag(mapping.get(category, "#pakistanNews #breakingNews #latestUpdates"))
+    return ensure_brand_hashtag(mapping.get(category, "#pakistanNews #breakingNews #latestUpdates"), brand_tag=brand_tag)
 
 
-def parse_ai_output(raw_text: str, categories: list[str], default_cat: str) -> tuple[str, str, str, str]:
+def parse_ai_output(
+    raw_text: str,
+    categories: list[str],
+    default_cat: str,
+    brand_tag: str = DEFAULT_BRAND_TAG,
+) -> tuple[str, str, str, str, str]:
+    brand = normalize_brand_tag(brand_tag)
     category = default_cat
     cat_m = re.search(r"CATEGORY:\s*([^\n\r]+)", raw_text, flags=re.IGNORECASE)
     if cat_m:
@@ -166,6 +264,9 @@ def parse_ai_output(raw_text: str, categories: list[str], default_cat: str) -> t
     ver_m = re.search(r"VERIFIED:\s*([^\n\r]+)", raw_text, flags=re.IGNORECASE)
     verified = (ver_m.group(1).strip() if ver_m else "Verified").strip()
 
+    hl_m = re.search(r"HEADLINE:\s*([^\n\r]+)", raw_text, flags=re.IGNORECASE)
+    headline = clean_headline_ending(hl_m.group(1)) if hl_m else ""
+
     tags_m = re.search(r"HASHTAGS:\s*([^\n\r]+)", raw_text, flags=re.IGNORECASE)
     hashtags_raw = tags_m.group(1).strip() if tags_m else ""
     tags = [t.strip() for t in re.split(r"[\s,]+", hashtags_raw) if t.strip()]
@@ -176,7 +277,7 @@ def parse_ai_output(raw_text: str, categories: list[str], default_cat: str) -> t
             continue
         if not t_clean.startswith("#"):
             t_clean = "#" + t_clean
-        if t_clean.lower() == FIXED_BRAND_TAG.lower():
+        if t_clean.lower() == brand.lower():
             continue
         if t_clean not in normalized_tags:
             normalized_tags.append(t_clean)
@@ -184,21 +285,21 @@ def parse_ai_output(raw_text: str, categories: list[str], default_cat: str) -> t
             break
 
     if len(normalized_tags) < 3:
-        for ft in fallback_hashtags(category).split():
-            if ft.lower() != FIXED_BRAND_TAG.lower() and ft not in normalized_tags:
+        for ft in fallback_hashtags(category, brand_tag=brand).split():
+            if ft.lower() != brand.lower() and ft not in normalized_tags:
                 normalized_tags.append(ft)
             if len(normalized_tags) == 3:
                 break
 
-    hashtags = ensure_brand_hashtag(" ".join(normalized_tags[:3]))
+    hashtags = ensure_brand_hashtag(" ".join(normalized_tags[:3]), brand_tag=brand)
 
     para_m = re.search(r"PARAGRAPH:\s*(.+?)(?=\nHASHTAGS:|\Z)", raw_text, flags=re.IGNORECASE | re.DOTALL)
     if para_m:
         paragraph = para_m.group(1).strip()
     else:
-        paragraph = re.sub(r"(?im)^(CATEGORY|VERIFIED|HASHTAGS):.*$", "", raw_text).strip()
+        paragraph = re.sub(r"(?im)^(CATEGORY|VERIFIED|HEADLINE|HASHTAGS):.*$", "", raw_text).strip()
 
-    return category, verified, paragraph, hashtags
+    return category, verified, headline, paragraph, hashtags
 
 
 def process_article_with_ai(
@@ -207,16 +308,41 @@ def process_article_with_ai(
     keys: list[str],
     key_index: int,
     dead_keys: set[int],
+    brand_tag: str = DEFAULT_BRAND_TAG,
+    language: str = "ur",
 ) -> tuple[dict, int]:
     cats_text = ", ".join(categories)
-    prompt = f"""
-نیچے دی گئی خبر کی جانچ کریں، اس کی کیٹیگری بتائیں، خالص اردو میں صرف ایک جامع پیراگراف لکھیں، اور خبر کے مطابق 3 ہیش ٹیگز دیں۔
+    default_cat = categories[0] if categories else "Other"
+    lang = (language or "ur").strip().lower()
+
+    if lang == "en":
+        prompt = f"""
+Analyze the news article below, pick the single best category, write a punchy English social media headline, write a crisp journalistic English summary paragraph, and provide 3 relevant hashtags.
+
+Allowed Categories: [{cats_text}]
+
+Required Output Format:
+CATEGORY: <one category from the list above>
+VERIFIED: <Verified or Unverified>
+HEADLINE: <punchy English headline, 8 to 12 words, NO trailing period or dash, pure English only>
+PARAGRAPH: <one clean journalistic English paragraph, 65 to 95 words, pure English only>
+HASHTAGS: <3 relevant English camelCase hashtags only, e.g. #pakistanEconomy #techNews #startupUpdate>
+
+Title: {article.get('title', '')}
+Source: {article.get('source', '')}
+Content:
+{article.get('content', '')[:3000]}
+"""
+    else:
+        prompt = f"""
+نیچے دی گئی خبر کی جانچ کریں، اس کی کیٹیگری بتائیں، ایک زوردار اردو سرخی لکھیں، خالص اردو میں صرف ایک جامع پیراگراف لکھیں، اور خبر کے مطابق 3 ہیش ٹیگز دیں۔
 
 کیٹیگریز: [{cats_text}]
 
 لازمی فارمیٹ:
 CATEGORY: <صرف ایک کیٹیگری>
 VERIFIED: <Verified یا Unverified>
+HEADLINE: <مختصر زوردار اردو سرخی، 9 سے 13 الفاظ، آخر میں فل سٹاپ یا ڈیش ہرگز نہ لگائیں>
 PARAGRAPH: <صرف ایک رواں صحافتی اردو پیراگراف، 70 سے 105 الفاظ، رومن اردو یا ہندی نہیں>
 HASHTAGS: <3 relevant English camelCase hashtags only, e.g. #pakistanNews #rescue1122 #policeArrest>
 
@@ -225,6 +351,7 @@ HASHTAGS: <3 relevant English camelCase hashtags only, e.g. #pakistanNews #rescu
 مواد:
 {article.get('content', '')[:3000]}
 """
+
     num_keys = len(keys)
     idx = key_index % num_keys
 
@@ -248,13 +375,18 @@ HASHTAGS: <3 relevant English camelCase hashtags only, e.g. #pakistanNews #rescu
                 if not text:
                     raise RuntimeError("Empty Gemini response")
 
-                cat, ver, para, tags = parse_ai_output(text, categories, "Other")
-                return {
+                cat, ver, hl, para, tags = parse_ai_output(text, categories, default_cat, brand_tag=brand_tag)
+                res = {
                     "category": cat,
                     "verification_status": ver,
                     "urdu_paragraph": para,
                     "hashtags": tags,
-                }, idx
+                }
+                if hl:
+                    res["headline_ur"] = hl
+                    if lang == "en":
+                        res["headline_en"] = hl
+                return res, idx
 
             except Exception as e:
                 err = str(e)
@@ -280,23 +412,42 @@ HASHTAGS: <3 relevant English camelCase hashtags only, e.g. #pakistanNews #rescu
         print(f"  [↻] Rotating to Key #{idx + 1}...")
 
     fallback_para = (article.get("content") or article.get("title") or "").strip()[:500]
+    fallback_hl = clean_headline_ending((article.get("title") or "").strip())
     return {
-        "category": "Other",
+        "category": default_cat,
         "verification_status": "Pending",
         "urdu_paragraph": fallback_para,
-        "hashtags": fallback_hashtags("Other"),
+        "headline_ur": fallback_hl,
+        "headline_en": fallback_hl if lang == "en" else "",
+        "hashtags": fallback_hashtags(default_cat, brand_tag=brand_tag),
     }, idx
 
 
 def generate_two_line_headline(
-    urdu_paragraph: str,
+    paragraph: str,
     keys: list[str],
     key_index: int,
     dead_keys: set[int],
+    language: str = "ur",
 ) -> tuple[str, int]:
     num_keys = len(keys)
     idx = key_index % num_keys
-    prompt = f"""
+    lang = (language or "ur").strip().lower()
+
+    if lang == "en":
+        prompt = f"""
+Write a short, high-impact English news headline for the story below that fits cleanly in 3 to 4 bold lines.
+
+Rules:
+- Write 8 to 12 words in crisp journalistic English.
+- Do NOT end with a period (.) or dash (-).
+- Output ONLY the headline text in English.
+
+Story:
+{paragraph}
+"""
+    else:
+        prompt = f"""
 نیچے دی گئی خبر کے لیے ایک مختصر، زوردار اردو سرخی لکھیں جو صرف 2 لائنوں میں آسانی سے آ جائے۔
 
 ہدایات:
@@ -305,7 +456,7 @@ def generate_two_line_headline(
 - صرف خالص اردو رسم الخط استعمال کریں۔
 
 خبر:
-{urdu_paragraph}
+{paragraph}
 """
     for _ in range(num_keys):
         if idx in dead_keys:
@@ -339,7 +490,7 @@ def generate_two_line_headline(
                     break
         idx = (idx + 1) % num_keys
 
-    words = urdu_paragraph.split("۔")[0].split()
+    words = paragraph.split(".")[0].split("۔")[0].split()
     return clean_headline_ending(" ".join(words[:12])), idx
 
 
@@ -367,12 +518,41 @@ def prepare_1_to_2_image(post: dict, art_id: str) -> Path | None:
     return out_img
 
 
-def fit_headline_to_two_lines(page, html_template: str, bg_uri: str, news_uri: str, headline: str) -> bytes:
+def fit_headline_to_two_lines(
+    page,
+    html_template: str,
+    bg_uri: str,
+    news_uri: str,
+    headline: str,
+    width: int,
+    height: int,
+    logo_uri: str = "",
+    is_english: bool = False,
+) -> bytes:
+    if is_english:
+        final_html = (
+            html_template.replace("{{TEMPLATE_BG}}", bg_uri)
+            .replace("{{NEWS_IMAGE}}", news_uri)
+            .replace("{{LOGO_IMAGE}}", logo_uri)
+            .replace("{{HEADLINE_EN}}", headline)
+            .replace("{{HEADLINE_UR}}", headline)
+            .replace("{{TITLE}}", headline)
+            .replace("{{WIDTH}}", str(width))
+            .replace("{{HEIGHT}}", str(height))
+        )
+        page.set_content(final_html, wait_until="networkidle")
+        return page.screenshot(type="png")
+
     for font_size in (64, 58, 52, 46, 42, 38, 34):
         final_html = (
             html_template.replace("{{TEMPLATE_BG}}", bg_uri)
             .replace("{{NEWS_IMAGE}}", news_uri)
+            .replace("{{LOGO_IMAGE}}", logo_uri)
             .replace("{{HEADLINE_UR}}", headline)
+            .replace("{{HEADLINE_EN}}", headline)
+            .replace("{{TITLE}}", headline)
+            .replace("{{WIDTH}}", str(width))
+            .replace("{{HEIGHT}}", str(height))
             .replace("{{FONT_SIZE}}", str(font_size))
         )
         page.set_content(final_html, wait_until="networkidle")
@@ -393,10 +573,12 @@ def fit_headline_to_two_lines(page, html_template: str, bg_uri: str, news_uri: s
     return page.screenshot(type="png")
 
 
-def write_posts_sheet(posts: list[dict]) -> None:
+def write_posts_sheet(posts: list[dict], pages: list[dict]) -> None:
     SHEET_CSV.parent.mkdir(parents=True, exist_ok=True)
     fieldnames = [
         "id",
+        "page_name",
+        "brand_tag",
         "category",
         "verification_status",
         "headline_ur",
@@ -409,12 +591,17 @@ def write_posts_sheet(posts: list[dict]) -> None:
     with SHEET_CSV.open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
-        for p in posts:
+        for idx, p in enumerate(posts):
+            page_cfg = resolve_page_config(p.get("page_name"), pages, fallback_idx=idx)
+            p_name = p.get("page_name") or page_cfg.get("page_name", "Khabar Point")
+            brand_tag = normalize_brand_tag(p.get("brand_tag") or page_cfg.get("brand_tag"))
             para = (p.get("urdu_paragraph") or "").strip()
-            tags = ensure_brand_hashtag(p.get("hashtags") or "")
-            full_caption = format_full_fb_caption(para, tags)
+            tags = ensure_brand_hashtag(p.get("hashtags") or "", brand_tag=brand_tag)
+            full_caption = format_full_fb_caption(para, tags, brand_tag=brand_tag)
             writer.writerow({
                 "id": p.get("id", ""),
+                "page_name": p_name,
+                "brand_tag": brand_tag,
                 "category": p.get("category", "Other"),
                 "verification_status": p.get("verification_status", "Verified"),
                 "headline_ur": p.get("headline_ur", ""),
@@ -427,10 +614,7 @@ def write_posts_sheet(posts: list[dict]) -> None:
 
 
 def run_pipeline():
-    if not TEMPLATE_BG.exists() or not TEMPLATE_HTML.exists():
-        print("[!] templates/base_template.jpg ya templates/post_template.html missing hai.")
-        return
-
+    pages = load_pages()
     raw_articles = run_scraper_step()
     if not raw_articles:
         return
@@ -443,73 +627,139 @@ def run_pipeline():
             existing_posts = []
 
     posts_by_id = {p.get("id"): p for p in existing_posts if p.get("id")}
-    categories = load_categories()
+    default_categories = load_categories()
     keys = get_api_keys()
     key_idx = 0
     dead_keys: set[int] = set()
 
-    print(f"[2/5] Classifying, verifying & preparing images for {len(raw_articles)} articles...")
+    print(f"[2/5] Classifying, verifying & preparing images for {len(raw_articles)} articles across {len(pages)} page(s)...")
     ordered_posts: list[dict] = []
 
-    for idx, art in enumerate(raw_articles, start=1):
-        art_id = art.get("id") or hashlib.md5((art.get("url") or art.get("title") or str(idx)).encode()).hexdigest()[:12]
+    for idx, art in enumerate(raw_articles):
+        art_id = art.get("id") or hashlib.md5((art.get("url") or art.get("title") or str(idx + 1)).encode()).hexdigest()[:12]
         art["id"] = art_id
         post = posts_by_id.get(art_id, {}).copy()
+
+        assigned_page_name = (
+            art.get("page_name")
+            or post.get("page_name")
+            or pages[idx % len(pages)]["page_name"]
+        )
+        page_cfg = resolve_page_config(assigned_page_name, pages, fallback_idx=idx)
+        brand_tag = normalize_brand_tag(page_cfg.get("brand_tag"))
+        lang = "en" if is_english_page(page_cfg) else "ur"
+        page_categories = get_page_categories(page_cfg, default_categories)
+
         post.update({
             "id": art_id,
+            "page_name": page_cfg.get("page_name", assigned_page_name),
+            "brand_tag": brand_tag,
+            "language": lang,
             "source": art.get("source", post.get("source", "")),
             "url": art.get("url", post.get("url", "")),
             "reference_image": art.get("reference_image", post.get("reference_image")),
         })
 
-        if not post.get("urdu_paragraph") or not post.get("hashtags"):
-            print(f"  [{idx}/{len(raw_articles)}] AI processing: {art.get('title', art_id)[:60]}...")
-            ai_data, key_idx = process_article_with_ai(art, categories, keys, key_idx, dead_keys)
+        # Regenerate if missing OR if an English page previously had Urdu text cached
+        wrong_lang_cached = (
+            lang == "en"
+            and (has_urdu_script(post.get("urdu_paragraph", "")) or has_urdu_script(post.get("headline_ur", "")))
+        )
+
+        if not post.get("urdu_paragraph") or not post.get("hashtags") or wrong_lang_cached:
+            print(f"  [{idx + 1}/{len(raw_articles)}] AI processing [{post['page_name']} | {lang.upper()}]: {art.get('title', art_id)[:60]}...")
+            ai_data, key_idx = process_article_with_ai(
+                art,
+                page_categories,
+                keys,
+                key_idx,
+                dead_keys,
+                brand_tag=brand_tag,
+                language=lang,
+            )
             post.update(ai_data)
             time.sleep(2)
 
-        post["hashtags"] = ensure_brand_hashtag(post.get("hashtags", ""))
+        post["hashtags"] = ensure_brand_hashtag(post.get("hashtags", ""), brand_tag=brand_tag)
 
         img_1_2 = prepare_1_to_2_image(post, art_id)
         if img_1_2:
             post["generated_image"] = str(img_1_2)
 
-        if not post.get("headline_ur"):
-            hl, key_idx = generate_two_line_headline(post.get("urdu_paragraph", ""), keys, key_idx, dead_keys)
+        if not post.get("headline_ur") or (lang == "en" and has_urdu_script(post.get("headline_ur", ""))):
+            hl, key_idx = generate_two_line_headline(
+                post.get("urdu_paragraph", ""),
+                keys,
+                key_idx,
+                dead_keys,
+                language=lang,
+            )
             post["headline_ur"] = clean_headline_ending(hl)
         else:
             post["headline_ur"] = clean_headline_ending(post["headline_ur"])
 
+        if lang == "en":
+            post["headline_en"] = post["headline_ur"]
+
         ordered_posts.append(post)
 
-    print(f"[3/5] Rendering 2-line FB post images into {RENDERED_DIR}...")
+    print(f"[3/5] Rendering post images into {RENDERED_DIR}...")
     RENDERED_DIR.mkdir(parents=True, exist_ok=True)
-    html_template = TEMPLATE_HTML.read_text(encoding="utf-8")
-    bg_uri = file_to_data_uri(TEMPLATE_BG)
 
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={"width": 1080, "height": 1350}, device_scale_factor=1)
 
-        for idx, post in enumerate(ordered_posts, start=1):
+        for idx, post in enumerate(ordered_posts):
             art_id = post["id"]
+            page_cfg = resolve_page_config(post.get("page_name"), pages, fallback_idx=idx)
+            p_name = page_cfg.get("page_name", "Page")
+            bg_path = Path(page_cfg.get("template_bg", "templates/khabar_point_template.jpg"))
+            html_path = Path(page_cfg.get("template_html", "templates/post_template_khabar_point.html"))
+            target_w, target_h = get_target_size(page_cfg, bg_path)
+            eng_flag = is_english_page(page_cfg)
+
             img_path = Path(post.get("generated_image", ""))
             if not img_path.exists():
-                print(f"  [{idx}/{len(ordered_posts)}] Skip {art_id}: image missing.")
+                print(f"  [{idx + 1}/{len(ordered_posts)}] Skip {art_id}: generated image missing.")
+                continue
+            if not html_path.exists():
+                print(f"  [{idx + 1}/{len(ordered_posts)}] Skip {art_id} [{p_name}]: missing {html_path}.")
                 continue
 
+            html_template = html_path.read_text(encoding="utf-8")
+            uses_bg = "{{TEMPLATE_BG}}" in html_template
+            if uses_bg and not bg_path.exists():
+                print(f"  [{idx + 1}/{len(ordered_posts)}] Skip {art_id} [{p_name}]: missing {bg_path}.")
+                continue
+
+            logo_uri = ""
+            logo_raw = page_cfg.get("logo_path")
+            if logo_raw:
+                logo_path = Path(logo_raw)
+                if logo_path.exists():
+                    logo_uri = file_to_data_uri(logo_path)
+
+            bg_uri = file_to_data_uri(bg_path) if bg_path.exists() else ""
             news_uri = file_to_data_uri(img_path)
+
+            ctx_page = browser.new_page(viewport={"width": target_w, "height": target_h}, device_scale_factor=1)
             png_bytes = fit_headline_to_two_lines(
-                page=page,
+                page=ctx_page,
                 html_template=html_template,
                 bg_uri=bg_uri,
                 news_uri=news_uri,
                 headline=post["headline_ur"],
+                width=target_w,
+                height=target_h,
+                logo_uri=logo_uri,
+                is_english=eng_flag,
             )
-            out_file = (RENDERED_DIR / f"{art_id}.png").resolve()
+            ctx_page.close()
+
+            out_file = (RENDERED_DIR / f"{slugify(p_name)}_{art_id}.png").resolve()
             out_file.write_bytes(png_bytes)
             post["rendered_post_image"] = str(out_file)
-            print(f"  [{idx}/{len(ordered_posts)}] [✓] {out_file.name} | {post['hashtags']}")
+            print(f"  [{idx + 1}/{len(ordered_posts)}] [{p_name}] [✓] {out_file.name} ({target_w}x{target_h}) | {post['hashtags']}")
 
         browser.close()
 
@@ -517,7 +767,7 @@ def run_pipeline():
     POSTS_JSON.write_text(json.dumps(ordered_posts, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print(f"[4/5] Writing captions & hashtags sheet to {SHEET_CSV}...")
-    write_posts_sheet(ordered_posts)
+    write_posts_sheet(ordered_posts, pages)
 
     print("[5/5] Syncing rendered posts & metadata to Supabase...")
     try:

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Noto+Nastaliq+Urdu:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 1080px;
+      height: 1350px;
+      overflow: hidden;
+      background: #f3f6fa;
+      font-family: "Noto Nastaliq Urdu", serif;
+    }
+
+    .canvas {
+      position: relative;
+      width: 1080px;
+      height: 1350px;
+      background: #f3f6fa;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 36px 26px 36px;
+      overflow: hidden;
+    }
+
+    /* Top brand header + double divider line */
+    .top-header {
+      direction: ltr;
+      text-align: center;
+      z-index: 10;
+    }
+
+    .brand-title {
+      font-family: "Montserrat", "Arial Black", sans-serif;
+      font-size: 56px;
+      font-weight: 900;
+      color: #0b1320;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      margin-bottom: 14px;
+    }
+
+    .double-rule {
+      width: 100%;
+      border-top: 2px solid #1e293b;
+      border-bottom: 4px solid #0b1320;
+      height: 8px;
+    }
+
+    /* News photo container */
+    .photo-box {
+      position: relative;
+      width: 100%;
+      height: 615px;
+      overflow: hidden;
+      background: #dbe3ee;
+      margin-top: 12px;
+      z-index: 8;
+    }
+
+    .photo-box img.news-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 18%;
+      display: block;
+    }
+
+    /* Optional speaker/person tag: only shown when a valid name is provided */
+    .speaker-tag {
+      display: none;
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      background: #0b4da2;
+      color: #ffffff;
+      font-family: "Noto Nastaliq Urdu", serif;
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1.75;
+      padding: 4px 28px 8px 28px;
+      z-index: 12;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Urdu headline area with generous line-height */
+    .headline-box {
+      width: 100%;
+      height: 430px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px 14px;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .headline-text {
+      width: 100%;
+      font-family: "Noto Nastaliq Urdu", serif;
+      font-size: 62px;
+      font-weight: 700;
+      line-height: 2.15;
+      color: #0b4da2;
+      word-spacing: 3px;
+    }
+
+    .hl-blue {
+      color: #0b4da2;
+      font-weight: 700;
+    }
+
+    .hl-black {
+      color: #0b1320;
+      font-weight: 700;
+    }
+
+    /* Bottom centered handle */
+    .footer-handle {
+      direction: ltr;
+      text-align: center;
+      font-family: "Montserrat", sans-serif;
+      font-size: 34px;
+      font-weight: 700;
+      color: #111827;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      z-index: 10;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="canvas">
+    <div class="top-header">
+      <div class="brand-title">Siyasi Videos</div>
+      <div class="double-rule"></div>
+    </div>
+
+    <div class="photo-box">
+      <img class="news-photo" src="{{NEWS_IMAGE}}" alt="News Image" />
+      <div id="speakerTag" class="speaker-tag">{{SPEAKER_NAME}}</div>
+    </div>
+
+    <div class="headline-box">
+      <div id="headline" class="headline-text">{{HEADLINE_UR}}</div>
+    </div>
+
+    <div class="footer-handle">@siyasivideos</div>
+  </div>
+
+  <script>
+    (function () {
+      // Show speaker/name tag ONLY if a valid non-placeholder name is supplied
+      const tagEl = document.getElementById("speakerTag");
+      if (tagEl) {
+        const rawTag = (tagEl.textContent || "").trim();
+        const isValidTag =
+          rawTag.length > 0 &&
+          !rawTag.startsWith("{{") &&
+          !rawTag.endsWith("}}") &&
+          rawTag.toLowerCase() !== "none" &&
+          rawTag.toLowerCase() !== "null";
+        tagEl.style.display = isValidTag ? "inline-block" : "none";
+      }
+
+      const box = document.querySelector(".headline-box");
+      const el = document.getElementById("headline");
+      if (!box || !el) return;
+
+      const raw = (el.textContent || "").trim().replace(/\s+/g, " ");
+      if (raw) {
+        const words = raw.split(" ");
+        let hash = 0;
+        for (let i = 0; i < raw.length; i++) {
+          hash = (hash * 31 + raw.charCodeAt(i)) >>> 0;
+        }
+
+        // Mix black & blue chunks so color placement shifts naturally across posts
+        const startWithBlack = (hash % 2) === 1;
+        const chunkSize = words.length >= 6 ? (2 + (hash % 2)) : 2;
+        const offset = hash % Math.max(1, words.length);
+
+        const colored = words.map((w, idx) => {
+          const shiftedIdx = (idx + offset) % Math.max(1, words.length);
+          const inChunk = shiftedIdx < chunkSize;
+          const useBlack = startWithBlack ? inChunk : !inChunk;
+          const cls = useBlack ? "hl-black" : "hl-blue";
+          return `<span class="${cls}">${w}</span>`;
+        });
+
+        el.innerHTML = colored.join(" ");
+      }
+
+      // Auto-fit while preserving generous line-height
+      const maxW = box.clientWidth - 20;
+      const maxH = box.clientHeight - 14;
+      let size = 62;
+      el.style.fontSize = size + "px";
+
+      while (size > 38) {
+        const tooWide = Math.max(el.scrollWidth, el.getBoundingClientRect().width) > maxW;
+        const tooTall = el.scrollHeight > maxH || el.getBoundingClientRect().height > maxH;
+        if (!tooWide && !tooTall) break;
+        size -= 2;
+        el.style.fontSize = size + "px";
+      }
+    })();
+  </script>
+</body>
+
+</html>

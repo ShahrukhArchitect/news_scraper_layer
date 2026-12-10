@@ -19,6 +19,38 @@ HEADERS = {
 
 SEEN_FILE = Path("storage/seen_urls.json")
 OUTPUT_FILE = Path("output/raw_articles.json")
+PAGES_FILE = Path("config/pages.json")
+
+DEFAULT_PAGES = [
+    {
+        "page_name": "Khabar Point",
+        "template_bg": "templates/khabar_point_template.jpg",
+        "template_html": "templates/post_template_khabar_point.html",
+        "brand_tag": "#KhabarPoint",
+        "width": 1080,
+        "height": 1350,
+    },
+    {
+        "page_name": "Awami Point",
+        "template_bg": "templates/awami_point_template.jpg",
+        "template_html": "templates/post_template_awami_point.html",
+        "brand_tag": "#AwamiPoint",
+        "logo_path": "templates/awami_point_logo.png",
+        "width": 1080,
+        "height": 1080,
+    },
+]
+
+
+def load_pages() -> list[dict]:
+    if PAGES_FILE.exists():
+        try:
+            data = json.loads(PAGES_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, list) and data:
+                return data
+        except Exception as e:
+            print(f"[!] Warning reading {PAGES_FILE}: {e}")
+    return DEFAULT_PAGES
 
 
 def load_seen_urls() -> set:
@@ -118,8 +150,22 @@ def get_candidate_urls(source: dict, limit: int = 15) -> list[str]:
     return urls
 
 
-def run_scraper():
+def assign_pages_round_robin(articles: list[dict], pages: list[dict]) -> list[dict]:
+    total_pages = len(pages)
+    for idx, article in enumerate(articles):
+        page_cfg = pages[idx % total_pages]
+        article["page_name"] = page_cfg.get("page_name", "Khabar Point")
+        article["template_bg"] = page_cfg.get("template_bg", "templates/khabar_point_template.jpg")
+        article["template_html"] = page_cfg.get("template_html", "templates/post_template_khabar_point.html")
+        article["brand_tag"] = page_cfg.get("brand_tag", "#KhabarPoint")
+        if page_cfg.get("logo_path"):
+            article["logo_path"] = page_cfg.get("logo_path")
+    return articles
+
+
+def run_scraper() -> list[dict]:
     sources = json.loads(Path("config/sources.json").read_text(encoding="utf-8"))
+    pages = load_pages()
     seen_urls = load_seen_urls()
     results = []
 
@@ -158,10 +204,18 @@ def run_scraper():
 
         print(f"  [i] Summary {source['name']}: seen_skipped={skipped_seen}, filtered={skipped_filter}")
 
+    results = assign_pages_round_robin(results, pages)
+
     save_seen_urls(seen_urls)
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_FILE.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"\nDone. Total new clean articles saved: {len(results)}")
+
+    counts: dict[str, int] = {}
+    for item in results:
+        p_name = item.get("page_name", "Unknown")
+        counts[p_name] = counts.get(p_name, 0) + 1
+    print(f"\nDone. Total new clean articles saved: {len(results)} | Distribution: {counts}")
+    return results
 
 
 if __name__ == "__main__":
