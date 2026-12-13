@@ -7,6 +7,13 @@
     "requires_js": false
   },
   {
+    "name": "Dawn Pakistan",
+    "type": "rss",
+    "url": "https://www.dawn.com/feeds/pakistan",
+    "category": "Pakistan",
+    "requires_js": false
+  },
+  {
     "name": "Geo News",
     "type": "rss",
     "url": "https://www.geo.tv/rss/1/1",
@@ -21,11 +28,107 @@
     "requires_js": false
   },
   {
+    "name": "Express Tribune Pakistan",
+    "type": "rss",
+    "url": "https://tribune.com.pk/feed/pakistan",
+    "category": "Pakistan",
+    "requires_js": false
+  },
+  {
+    "name": "Express Tribune Politics",
+    "type": "rss",
+    "url": "https://tribune.com.pk/feed/politics",
+    "category": "Politics",
+    "requires_js": false
+  },
+  {
+    "name": "Samaa TV",
+    "type": "rss",
+    "url": "https://www.samaa.tv/feed/",
+    "category": "Pakistan",
+    "requires_js": false
+  },
+  {
+    "name": "The News International",
+    "type": "rss",
+    "url": "https://www.thenews.com.pk/rss/1/1",
+    "category": "Pakistan",
+    "requires_js": false
+  },
+  {
+    "name": "Pakistan Today",
+    "type": "rss",
+    "url": "https://www.pakistantoday.com.pk/feed/",
+    "category": "Politics",
+    "requires_js": false
+  },
+  {
+    "name": "The Nation",
+    "type": "rss",
+    "url": "https://www.nation.com.pk/rss/national",
+    "category": "Pakistan",
+    "requires_js": false
+  },
+  {
+    "name": "Business Recorder",
+    "type": "rss",
+    "url": "https://www.brecorder.com/feeds/latest-news",
+    "category": "Business",
+    "requires_js": false
+  },
+  {
+    "name": "ProPakistani",
+    "type": "rss",
+    "url": "https://propakistani.pk/feed/",
+    "category": "Tech",
+    "requires_js": false
+  },
+  {
     "name": "Hum News",
     "type": "html",
     "url": "https://www.humnews.pk/",
     "category": "Pakistan",
     "requires_js": true,
     "link_selector": "a[href*='/latest/'], a[href*='/pakistan/'], a[href*='/news/']"
+  },
+  {
+    "name": "Dunya News",
+    "type": "html",
+    "url": "https://dunyanews.tv/en/Pakistan",
+    "category": "Politics",
+    "requires_js": false,
+    "link_selector": "a[href*='/en/Pakistan/']"
+  },
+  {
+    "name": "Express News Urdu",
+    "type": "html",
+    "url": "https://www.express.pk/pakistan/",
+    "category": "Politics",
+    "requires_js": false,
+    "link_selector": "a[href*='/story/']"
+  },
+  {
+    "name": "92 News HD",
+    "type": "html",
+    "url": "https://92newshd.tv/category/pakistan",
+    "category": "Politics",
+    "requires_js": false,
+    "link_selector": "a[href*='/about/'], a[href*='/news/'], article a"
+  },
+  {
+    "name": "BOL News",
+    "type": "html",
+    "url": "https://www.bolnews.com/pakistan/",
+    "category": "Politics",
+    "requires_js": false,
+    "link_selector": "a[href*='/pakistan/']"
+  },
+  {
+    "name": "GNN HD",
+    "type": "html",
+    "url": "https://gnnhd.tv/pakistan",
+    "category": "Politics",
+    "requires_js": false,
+    "link_selector": "a[href*='/news/']"
   }
 ]

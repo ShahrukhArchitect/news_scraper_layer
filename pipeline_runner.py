@@ -250,8 +250,17 @@ def parse_ai_output(
     categories: list[str],
     default_cat: str,
     brand_tag: str = DEFAULT_BRAND_TAG,
-) -> tuple[str, str, str, str, str]:
+) -> tuple[bool, str, str, str, str, str]:
+    """
+    Returns (keep_post, category, verified, headline, paragraph, hashtags).
+    If DECISION: SKIP is returned by AI, keep_post is False.
+    """
     brand = normalize_brand_tag(brand_tag)
+
+    dec_m = re.search(r"DECISION:\s*([^\n\r]+)", raw_text, flags=re.IGNORECASE)
+    if dec_m and "skip" in dec_m.group(1).strip().lower():
+        return False, default_cat, "Skipped", "", "", ""
+
     category = default_cat
     cat_m = re.search(r"CATEGORY:\s*([^\n\r]+)", raw_text, flags=re.IGNORECASE)
     if cat_m:
@@ -297,9 +306,9 @@ def parse_ai_output(
     if para_m:
         paragraph = para_m.group(1).strip()
     else:
-        paragraph = re.sub(r"(?im)^(CATEGORY|VERIFIED|HEADLINE|HASHTAGS):.*$", "", raw_text).strip()
+        paragraph = re.sub(r"(?im)^(DECISION|CATEGORY|VERIFIED|HEADLINE|HASHTAGS):.*$", "", raw_text).strip()
 
-    return category, verified, headline, paragraph, hashtags
+    return True, category, verified, headline, paragraph, hashtags
 
 
 def process_article_with_ai(
@@ -322,6 +331,7 @@ Analyze the news article below, pick the single best category, write a punchy En
 Allowed Categories: [{cats_text}]
 
 Required Output Format:
+DECISION: KEEP
 CATEGORY: <one category from the list above>
 VERIFIED: <Verified or Unverified>
 HEADLINE: <punchy English headline, 8 to 12 words, NO trailing period or dash, pure English only>
@@ -335,16 +345,27 @@ Content:
 """
     else:
         prompt = f"""
-نیچے دی گئی خبر کی جانچ کریں، اس کی کیٹیگری بتائیں، ایک زوردار اردو سرخی لکھیں، خالص اردو میں صرف ایک جامع پیراگراف لکھیں، اور خبر کے مطابق 3 ہیش ٹیگز دیں۔
+آپ پاکستان کے ایک مقبول ڈیجیٹل نیوز پیج کے سینئر اردو ایڈیٹر ہیں۔ نیچے دی گئی خبر کو غور سے پڑھیں اور پہلے فیصلہ کریں کہ آیا یہ خبر ہمارے پاکستانی اردو پیج کے معیار پر پوری اترتی ہے یا نہیں۔
 
-کیٹیگریز: [{cats_text}]
+خبروں کے انتخاب کے سخت اصول (فلٹر):
+1. صرف پاکستان کی سیاسی خبروں، حکومتی و اپوزیشن بیانات، اسمبلی/عدالتی معاملات، مہنگائی/بجلی/پٹرول، یا ایسے عوامی و متنازعہ موضوعات کو KEEP کریں جن پر لوگ کمنٹس میں بحث اور رائے زنی کریں۔
+2. بیرونِ ملک کی غیر متعلقہ خبروں، شوبز/کھیل کی معمولی گپ شپ، یا بے مقصد "فارغ" خبروں کو فوراً SKIP لکھ کر مسترد کر دیں (صرف وہ عالمی خبر رکھیں جس کا براہِ راست تعلق پاکستان سے ہو)۔
 
-لازمی فارمیٹ:
+خالص پاکستانی اردو اور املا کے سخت اصول:
+- صرف مستند، رواں اور خالص پاکستانی صحافتی اردو لکھیں۔
+- ہندی کے الفاظ (مثلاً پرتیکریا، سماچار، نردیش، مکھیا منتری، سنسد وغیرہ) ہرگز استعمال نہ کریں؛ ان کی جگہ اردو الفاظ (ردعمل، خبر، ہدایات، وزیراعلیٰ، پارلیمان) لکھیں۔
+- پاکستانی سیاستدانوں اور شخصیات کے ناموں کی اردو املا بالکل درست لکھیں (مثلاً: خواجہ آصف، شہباز شریف، عمران خان، نواز شریف، مریم نواز، بلاول بھٹو زرداری، بیرسٹر گوہر، علی امین گنڈاپور) — انگریزی نام کا غلط یا بگڑا ہوا ترجمہ ہرگز نہ کریں۔
+- سرخی اور پیراگراف میں بحث کو جنم دینے والا (controversial / thought-provoking) صحافتی انداز رکھیں، مگر گالی یا جھوٹ سے پرہیز کریں۔
+
+اجازت شدہ کیٹیگریز: [{cats_text}]
+
+لازمی آؤٹ پٹ فارمیٹ (اگر خبر مسترد کرنی ہو تو صرف DECISION: SKIP لکھیں):
+DECISION: <KEEP یا SKIP>
 CATEGORY: <صرف ایک کیٹیگری>
 VERIFIED: <Verified یا Unverified>
-HEADLINE: <مختصر زوردار اردو سرخی، 9 سے 13 الفاظ، آخر میں فل سٹاپ یا ڈیش ہرگز نہ لگائیں>
-PARAGRAPH: <صرف ایک رواں صحافتی اردو پیراگراف، 70 سے 105 الفاظ، رومن اردو یا ہندی نہیں>
-HASHTAGS: <3 relevant English camelCase hashtags only, e.g. #pakistanNews #rescue1122 #policeArrest>
+HEADLINE: <زوردار اور بحث چھیڑنے والی خالص اردو سرخی، 9 سے 13 الفاظ، آخر میں فل سٹاپ یا ڈیش ہرگز نہ لگائیں>
+PARAGRAPH: <صرف ایک رواں خالص پاکستانی اردو پیراگراف، 70 سے 105 الفاظ، آخر میں قارئین کی رائے جاننے والا ایک مختصر جملہ یا سوال بھی شامل کریں>
+HASHTAGS: <3 relevant English camelCase hashtags only, e.g. #pakistanPolitics #breakingNews #islamabad>
 
 عنوان: {article.get('title', '')}
 ذریعہ: {article.get('source', '')}
@@ -369,14 +390,22 @@ HASHTAGS: <3 relevant English camelCase hashtags only, e.g. #pakistanNews #rescu
                 resp = client.models.generate_content(
                     model=GEMINI_MODEL,
                     contents=prompt,
-                    config=types.GenerateContentConfig(temperature=0.3),
+                    config=types.GenerateContentConfig(temperature=0.25),
                 )
                 text = (resp.text or "").strip()
                 if not text:
                     raise RuntimeError("Empty Gemini response")
 
-                cat, ver, hl, para, tags = parse_ai_output(text, categories, default_cat, brand_tag=brand_tag)
+                keep, cat, ver, hl, para, tags = parse_ai_output(text, categories, default_cat, brand_tag=brand_tag)
+                if not keep:
+                    return {
+                        "skip_post": True,
+                        "category": default_cat,
+                        "verification_status": "Skipped",
+                    }, idx
+
                 res = {
+                    "skip_post": False,
                     "category": cat,
                     "verification_status": ver,
                     "urdu_paragraph": para,
@@ -414,6 +443,7 @@ HASHTAGS: <3 relevant English camelCase hashtags only, e.g. #pakistanNews #rescu
     fallback_para = (article.get("content") or article.get("title") or "").strip()[:500]
     fallback_hl = clean_headline_ending((article.get("title") or "").strip())
     return {
+        "skip_post": False,
         "category": default_cat,
         "verification_status": "Pending",
         "urdu_paragraph": fallback_para,
@@ -448,12 +478,13 @@ Story:
 """
     else:
         prompt = f"""
-نیچے دی گئی خبر کے لیے ایک مختصر، زوردار اردو سرخی لکھیں جو صرف 2 لائنوں میں آسانی سے آ جائے۔
+نیچے دی گئی خبر کے لیے ایک مختصر، زوردار اور بحث چھیڑنے والی خالص پاکستانی اردو سرخی لکھیں جو صرف 2 لائنوں میں آسانی سے آ جائے۔
 
 ہدایات:
 - تقریباً 9 سے 13 الفاظ لکھیں۔
 - آخر میں فل سٹاپ (۔ یا .) یا ڈیش (- / –) ہرگز نہ لگائیں۔
-- صرف خالص اردو رسم الخط استعمال کریں۔
+- صرف خالص پاکستانی اردو رسم الخط استعمال کریں؛ ہندی الفاظ یا غلط انگریزی ترجمہ ہرگز نہ ہو۔
+- شخصیات کے ناموں کی اردو املا درست رکھیں (مثلاً خواجہ آصف، شہباز شریف، عمران خان، مریم نواز)۔
 
 خبر:
 {paragraph}
@@ -469,7 +500,7 @@ Story:
                 resp = client.models.generate_content(
                     model=GEMINI_MODEL,
                     contents=prompt,
-                    config=types.GenerateContentConfig(temperature=0.3),
+                    config=types.GenerateContentConfig(temperature=0.25),
                 )
                 hl = clean_headline_ending(resp.text or "")
                 if hl:
@@ -632,27 +663,48 @@ def run_pipeline():
     key_idx = 0
     dead_keys: set[int] = set()
 
-    print(f"[2/5] Classifying, verifying & preparing images for {len(raw_articles)} articles across {len(pages)} page(s)...")
+    urdu_pages = [pg for pg in pages if not is_english_page(pg)]
+    english_pages = [pg for pg in pages if is_english_page(pg)]
+
+    print(
+        f"[2/5] Processing {len(raw_articles)} articles across "
+        f"{len(urdu_pages)} Urdu + {len(english_pages)} English page(s)..."
+    )
     ordered_posts: list[dict] = []
+    urdu_rr_idx = 0
+    eng_rr_idx = 0
 
     for idx, art in enumerate(raw_articles):
         art_id = art.get("id") or hashlib.md5((art.get("url") or art.get("title") or str(idx + 1)).encode()).hexdigest()[:12]
         art["id"] = art_id
         post = posts_by_id.get(art_id, {}).copy()
 
-        assigned_page_name = (
-            art.get("page_name")
-            or post.get("page_name")
-            or pages[idx % len(pages)]["page_name"]
-        )
-        page_cfg = resolve_page_config(assigned_page_name, pages, fallback_idx=idx)
+        if post.get("skip_post"):
+            continue
+
+        # Smart page assignment: if article explicitly has page_name use it;
+        # otherwise route Urdu/Pakistani articles across Urdu pages & English-tagged articles to English pages
+        explicit_page = art.get("page_name") or post.get("page_name")
+        if explicit_page:
+            page_cfg = resolve_page_config(explicit_page, pages, fallback_idx=idx)
+        else:
+            art_lang = (art.get("language") or "").strip().lower()
+            if art_lang == "en" and english_pages:
+                page_cfg = english_pages[eng_rr_idx % len(english_pages)]
+                eng_rr_idx += 1
+            elif urdu_pages:
+                page_cfg = urdu_pages[urdu_rr_idx % len(urdu_pages)]
+                urdu_rr_idx += 1
+            else:
+                page_cfg = pages[idx % len(pages)]
+
         brand_tag = normalize_brand_tag(page_cfg.get("brand_tag"))
         lang = "en" if is_english_page(page_cfg) else "ur"
         page_categories = get_page_categories(page_cfg, default_categories)
 
         post.update({
             "id": art_id,
-            "page_name": page_cfg.get("page_name", assigned_page_name),
+            "page_name": page_cfg.get("page_name", "Khabar Point"),
             "brand_tag": brand_tag,
             "language": lang,
             "source": art.get("source", post.get("source", "")),
@@ -660,7 +712,6 @@ def run_pipeline():
             "reference_image": art.get("reference_image", post.get("reference_image")),
         })
 
-        # Regenerate if missing OR if an English page previously had Urdu text cached
         wrong_lang_cached = (
             lang == "en"
             and (has_urdu_script(post.get("urdu_paragraph", "")) or has_urdu_script(post.get("headline_ur", "")))
@@ -679,6 +730,11 @@ def run_pipeline():
             )
             post.update(ai_data)
             time.sleep(2)
+
+        if post.get("skip_post"):
+            print(f"  [↷] Skipped (irrelevant/foreign/low-engagement): {art.get('title', art_id)[:55]}")
+            posts_by_id[art_id] = post
+            continue
 
         post["hashtags"] = ensure_brand_hashtag(post.get("hashtags", ""), brand_tag=brand_tag)
 
@@ -703,7 +759,7 @@ def run_pipeline():
 
         ordered_posts.append(post)
 
-    print(f"[3/5] Rendering post images into {RENDERED_DIR}...")
+    print(f"[3/5] Rendering {len(ordered_posts)} filtered post images into {RENDERED_DIR}...")
     RENDERED_DIR.mkdir(parents=True, exist_ok=True)
 
     with sync_playwright() as p:
@@ -763,8 +819,10 @@ def run_pipeline():
 
         browser.close()
 
+    # Keep skipped IDs in JSON so they aren't re-evaluated repeatedly, while CSV & Supabase only get kept posts
+    all_saved = ordered_posts + [p for p in posts_by_id.values() if p.get("skip_post")]
     POSTS_JSON.parent.mkdir(parents=True, exist_ok=True)
-    POSTS_JSON.write_text(json.dumps(ordered_posts, indent=2, ensure_ascii=False), encoding="utf-8")
+    POSTS_JSON.write_text(json.dumps(all_saved, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print(f"[4/5] Writing captions & hashtags sheet to {SHEET_CSV}...")
     write_posts_sheet(ordered_posts, pages)

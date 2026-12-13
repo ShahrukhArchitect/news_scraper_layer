@@ -4,6 +4,13 @@
         "template_bg": "templates/khabar_point_template.jpg",
         "template_html": "templates/post_template_khabar_point.html",
         "brand_tag": "#KhabarPoint",
+        "categories": [
+            "Pakistan Politics",
+            "Government Policy",
+            "Controversy",
+            "National Affairs",
+            "Public Reaction"
+        ],
         "width": 1080,
         "height": 1350
     },
@@ -13,6 +20,13 @@
         "template_html": "templates/post_template_awami_point.html",
         "brand_tag": "#AwamiPoint",
         "logo_path": "templates/awami_point_logo.png",
+        "categories": [
+            "Mehngai & Economy",
+            "Bijli & Gas",
+            "Public Issues",
+            "Governance",
+            "Debate"
+        ],
         "width": 1080,
         "height": 1080
     },
@@ -21,6 +35,13 @@
         "template_bg": "templates/awam_ki_awaz_template.jpg",
         "template_html": "templates/post_template_awam_ki_awaz.html",
         "brand_tag": "#AwamKiAwaz",
+        "categories": [
+            "Awami Debate",
+            "Social Issues",
+            "Local Governance",
+            "Policy Impact",
+            "Public Opinion"
+        ],
         "width": 1080,
         "height": 1350
     },
@@ -29,6 +50,13 @@
         "template_bg": "templates/siyasi_videos_template.jpg",
         "template_html": "templates/post_template_siyasi_videos.html",
         "brand_tag": "#SiyasiVideos",
+        "categories": [
+            "Siyasat",
+            "Political Debate",
+            "Assembly",
+            "Party Clash",
+            "Election & Courts"
+        ],
         "width": 1080,
         "height": 1350
     },
