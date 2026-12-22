@@ -70,7 +70,7 @@
         "template_html": "templates/post_template_pakistan_logs.html",
         "logo_path": "templates/pakistani_logs_logo.png",
         "brand_tag": "#PakistanLogs",
-        "language": "en",
+        "language": "ur",
         "categories": [
             "Economic",
             "Business",
@@ -88,14 +88,15 @@
         "template_html": "templates/post_template_starting_pakistan.html",
         "logo_path": "templates/starting_pakistan_logo.png",
         "brand_tag": "#StartingPakistan",
-        "language": "en",
+        "language": "ur",
         "categories": [
             "Tech",
             "Real Estate",
             "Startups",
             "Innovation",
             "Lifestyle",
-            "Dramas"
+            "Dramas",
+            "Viral"
         ],
         "width": 1080,
         "height": 1350

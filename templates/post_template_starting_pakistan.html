@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="ur" dir="rtl">
 
 <head>
   <meta charset="UTF-8" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Gulzar&family=Montserrat:wght@800;900&family=Noto+Nastaliq+Urdu:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     * {
       margin: 0;
@@ -18,7 +18,7 @@
       height: 1350px;
       overflow: hidden;
       background: #050505;
-      font-family: "Montserrat", "Arial Black", Impact, sans-serif;
+      font-family: "Noto Nastaliq Urdu", "Gulzar", "Montserrat", "Arial Black", Impact, sans-serif;
     }
 
     .canvas {
@@ -67,13 +67,13 @@
       left: 0;
       right: 0;
       bottom: 0;
-      height: 670px;
+      height: 700px;
       background: linear-gradient(
         180deg,
         rgba(5, 5, 5, 0) 0%,
-        rgba(5, 5, 5, 0.58) 28%,
-        rgba(5, 5, 5, 0.9) 65%,
-        rgba(5, 5, 5, 0.98) 100%
+        rgba(5, 5, 5, 0.62) 30%,
+        rgba(5, 5, 5, 0.92) 68%,
+        rgba(5, 5, 5, 0.99) 100%
       );
       z-index: 4;
       pointer-events: none;
@@ -87,6 +87,7 @@
       display: inline-flex;
       align-items: center;
       gap: 14px;
+      direction: ltr;
       background: transparent;
       border: none;
       box-shadow: none;
@@ -122,10 +123,10 @@
 
     .headline-box {
       position: absolute;
-      left: 38px;
-      right: 38px;
-      bottom: 84px;
-      max-height: 560px;
+      left: 44px;
+      right: 44px;
+      bottom: 86px;
+      max-height: 580px;
       z-index: 20;
       display: flex;
       flex-direction: column;
@@ -136,17 +137,36 @@
 
     .headline-text {
       width: 100%;
+      font-family: "Noto Nastaliq Urdu", "Gulzar", "Montserrat", sans-serif;
+      font-size: 54px;
+      font-weight: 700;
+      line-height: 2.08;
+      padding: 14px 8px;
+      color: #ffffff;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.95), 0 2px 4px rgba(0, 0, 0, 0.9);
+      word-wrap: break-word;
+    }
+
+    /* English look wahi purani bold wali */
+    .headline-text.is-en {
       font-family: "Montserrat", "Arial Black", Impact, sans-serif;
       font-size: 78px;
       font-weight: 900;
       line-height: 1.24;
       letter-spacing: -0.03em;
-      color: #ffffff;
-      text-shadow: 0 5px 18px rgba(0, 0, 0, 0.85);
-      word-wrap: break-word;
+      padding: 0;
     }
 
-    .hl-words {
+    /* Urdu ke liye clean orange text highlight (no ugly box) */
+    .hl-words-ur {
+      color: #ff9d1c;
+      font-weight: 700;
+      background: transparent;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.95), 0 2px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    /* English ke liye orange box */
+    .hl-words-en {
       background: #f97316;
       color: #050505;
       font-weight: 900;
@@ -164,7 +184,9 @@
       right: 0;
       bottom: 24px;
       z-index: 20;
+      direction: ltr;
       text-align: center;
+      font-family: "Montserrat", sans-serif;
       font-size: 21px;
       font-weight: 800;
       letter-spacing: 0.05em;
@@ -224,19 +246,15 @@
 
       const isPlaceholder = (v) => !v || /\{\{.*?\}\}/.test(v);
       let raw = (el.textContent || "").trim().replace(/\s+/g, " ");
-      if (isPlaceholder(raw) || /[\u0600-\u06FF]/.test(raw)) {
+
+      if (isPlaceholder(raw)) {
         const altEn = (el.getAttribute("data-en") || "").trim().replace(/\s+/g, " ");
         const altTitle = (el.getAttribute("data-title") || "").trim().replace(/\s+/g, " ");
-        if (!isPlaceholder(altEn) && !/[\u0600-\u06FF]/.test(altEn)) {
-          raw = altEn;
-        } else if (!isPlaceholder(altTitle) && !/[\u0600-\u06FF]/.test(altTitle)) {
-          raw = altTitle;
-        } else {
-          raw = "Green Entertainment's TV broadcasts were suspended after its master control room was destroyed";
-        }
+        raw = !isPlaceholder(altEn) ? altEn : (!isPlaceholder(altTitle) ? altTitle : "");
       }
 
-      const words = raw.split(" ");
+      const isUrdu = /[\u0600-\u06FF]/.test(raw);
+      const words = raw.split(" ").filter(Boolean);
       const photoEl = document.getElementById("newsPhoto");
       const photoSrc = photoEl ? (photoEl.getAttribute("src") || "") : "";
       const seedStr = raw + "|" + (isPlaceholder(photoSrc) ? "" : photoSrc);
@@ -250,12 +268,13 @@
       const maxStart = Math.max(0, words.length - highlightLen);
       const startIdx = maxStart > 0 ? (hash % (maxStart + 1)) : 0;
       const endIdx = startIdx + highlightLen;
+      const hlClass = isUrdu ? "hl-words-ur" : "hl-words-en";
 
       const rendered = words
         .map((w, i) => {
           if (i === startIdx) {
             const inner = words.slice(startIdx, endIdx).join(" ");
-            return `<span class="hl-words">${inner}</span>`;
+            return `<span class="${hlClass}">${inner}</span>`;
           }
           if (i > startIdx && i < endIdx) {
             return null;
@@ -267,14 +286,33 @@
 
       el.innerHTML = rendered;
 
-      let size = 78;
-      el.style.fontSize = size + "px";
-      while (size > 44) {
-        const tooTall = el.getBoundingClientRect().height > 540 || el.scrollHeight > 540;
-        const tooWide = el.scrollWidth > el.clientWidth;
-        if (!tooTall && !tooWide) break;
-        size -= 2;
+      if (isUrdu) {
+        el.dir = "rtl";
+        el.style.textAlign = "center";
+        el.classList.remove("is-en");
+        let size = 54;
         el.style.fontSize = size + "px";
+        el.style.lineHeight = "2.08";
+        while (size > 32) {
+          const tooTall = el.getBoundingClientRect().height > 540 || el.scrollHeight > 540;
+          const tooWide = el.scrollWidth > el.clientWidth;
+          if (!tooTall && !tooWide) break;
+          size -= 2;
+          el.style.fontSize = size + "px";
+        }
+      } else {
+        el.dir = "ltr";
+        el.style.textAlign = "center";
+        el.classList.add("is-en");
+        let size = 78;
+        el.style.fontSize = size + "px";
+        while (size > 44) {
+          const tooTall = el.getBoundingClientRect().height > 540 || el.scrollHeight > 540;
+          const tooWide = el.scrollWidth > el.clientWidth;
+          if (!tooTall && !tooWide) break;
+          size -= 2;
+          el.style.fontSize = size + "px";
+        }
       }
     })();
   </script>

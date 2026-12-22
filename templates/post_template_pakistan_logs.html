@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="ur" dir="rtl">
 
 <head>
   <meta charset="UTF-8" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Gulzar&family=Montserrat:wght@700;800;900&family=Noto+Nastaliq+Urdu:wght@600;700&display=swap"
+    rel="stylesheet" />
   <style>
     * {
       margin: 0;
@@ -18,7 +20,7 @@
       height: 1350px;
       overflow: hidden;
       background: #051636;
-      font-family: "Montserrat", "Arial Black", Impact, system-ui, sans-serif;
+      font-family: "Noto Nastaliq Urdu", "Gulzar", "Montserrat", system-ui, sans-serif;
     }
 
     .canvas {
@@ -54,13 +56,11 @@
       right: 0;
       top: 480px;
       height: 280px;
-      background: linear-gradient(
-        180deg,
-        rgba(5, 22, 54, 0) 0%,
-        rgba(5, 22, 54, 0.55) 55%,
-        rgba(5, 22, 54, 0.96) 88%,
-        #051636 100%
-      );
+      background: linear-gradient(180deg,
+          rgba(5, 22, 54, 0) 0%,
+          rgba(5, 22, 54, 0.55) 55%,
+          rgba(5, 22, 54, 0.96) 88%,
+          #051636 100%);
       z-index: 4;
       pointer-events: none;
     }
@@ -87,6 +87,8 @@
     }
 
     .brand-title {
+      font-family: "Montserrat", "Arial Black", sans-serif;
+      direction: ltr;
       font-size: 46px;
       font-weight: 900;
       color: #ffffff;
@@ -100,8 +102,8 @@
       position: absolute;
       left: 48px;
       right: 42px;
-      top: 722px;
-      height: 480px;
+      top: 710px;
+      height: 492px;
       display: flex;
       align-items: stretch;
       z-index: 20;
@@ -111,7 +113,7 @@
       width: 14px;
       background: #eab308;
       border-radius: 2px;
-      margin-right: 28px;
+      margin-inline-end: 28px;
       flex-shrink: 0;
     }
 
@@ -124,20 +126,28 @@
 
     .headline-text {
       width: 100%;
-      font-family: "Montserrat", "Arial Black", Impact, system-ui, sans-serif;
-      font-size: 82px;
-      font-weight: 900;
-      line-height: 1.16;
-      letter-spacing: -0.03em;
+      font-family: "Noto Nastaliq Urdu", "Gulzar", "Montserrat", sans-serif;
+      font-size: 54px;
+      font-weight: 700;
+      line-height: 2.02;
+      padding: 12px 0;
       color: #ffffff;
       text-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
       white-space: normal;
       word-break: break-word;
     }
 
+    .headline-text.is-en {
+      font-family: "Montserrat", "Arial Black", Impact, sans-serif;
+      font-size: 82px;
+      font-weight: 900;
+      line-height: 1.16;
+      letter-spacing: -0.03em;
+    }
+
     .gold-word {
       color: #eab308;
-      font-weight: 900;
+      font-weight: inherit;
     }
 
     .footer-center {
@@ -150,6 +160,7 @@
       flex-direction: column;
       align-items: center;
       gap: 8px;
+      direction: ltr;
     }
 
     .social-row {
@@ -169,6 +180,7 @@
       align-items: center;
       justify-content: center;
       font-weight: 900;
+      font-family: "Montserrat", sans-serif;
     }
 
     .fb-glyph {
@@ -199,6 +211,7 @@
     }
 
     .handle-text {
+      font-family: "Montserrat", sans-serif;
       font-size: 28px;
       font-weight: 700;
       color: #ffffff;
@@ -224,12 +237,7 @@
     <div class="headline-wrap">
       <div class="gold-bar"></div>
       <div class="headline-box">
-        <div
-          id="headline"
-          class="headline-text"
-          data-en="{{HEADLINE_EN}}"
-          data-title="{{TITLE}}"
-        >{{HEADLINE_UR}}</div>
+        <div id="headline" class="headline-text" data-en="{{HEADLINE_EN}}" data-title="{{TITLE}}">{{HEADLINE_UR}}</div>
       </div>
     </div>
 
@@ -254,31 +262,27 @@
       }
 
       const el = document.getElementById("headline");
-      const box = document.querySelector(".headline-box");
-      if (!el || !box) return;
+      const wrap = document.querySelector(".headline-wrap");
+      if (!el || !wrap) return;
 
       const isPlaceholder = (v) => !v || /\{\{.*?\}\}/.test(v);
       let raw = (el.textContent || "").trim().replace(/\s+/g, " ");
-      if (isPlaceholder(raw) || /[\u0600-\u06FF]/.test(raw)) {
+
+      if (isPlaceholder(raw)) {
         const altEn = (el.getAttribute("data-en") || "").trim().replace(/\s+/g, " ");
         const altTitle = (el.getAttribute("data-title") || "").trim().replace(/\s+/g, " ");
-        if (!isPlaceholder(altEn) && !/[\u0600-\u06FF]/.test(altEn)) {
-          raw = altEn;
-        } else if (!isPlaceholder(altTitle) && !/[\u0600-\u06FF]/.test(altTitle)) {
-          raw = altTitle;
-        } else {
-          raw = "No formal talks with PPP on new provinces, says Tariq Fazal Chaudhry";
-        }
+        raw = !isPlaceholder(altEn) ? altEn : (!isPlaceholder(altTitle) ? altTitle : "");
       }
 
-      const words = raw.split(" ");
-      const skipWords = new Set(["a", "an", "the", "and", "or", "for", "to", "in", "on", "of", "with", "is", "are"]);
+      const isUrdu = /[\u0600-\u06FF]/.test(raw);
+      const words = raw.split(" ").filter(Boolean);
+      const skipWords = new Set(["a", "an", "the", "and", "or", "for", "to", "in", "on", "of", "with", "is", "are", "کے", "کا", "کی", "میں", "سے", "اور", "پر", "کو", "ہے", "ہیں"]);
       let highlighted = 0;
 
       const formattedWords = words.map((w, idx) => {
-        const plain = w.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+        const plain = w.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
         const shouldHighlight =
-          plain.length >= 3 &&
+          plain.length >= 2 &&
           !skipWords.has(plain) &&
           (idx === 0 || (idx > 0 && idx % 3 === 1)) &&
           highlighted < 3;
@@ -292,11 +296,29 @@
 
       el.innerHTML = formattedWords.join(" ");
 
-      let fontSize = 82;
-      el.style.fontSize = fontSize + "px";
-      while (fontSize > 48 && el.getBoundingClientRect().height > 460) {
-        fontSize -= 2;
+      if (isUrdu) {
+        el.dir = "rtl";
+        el.style.textAlign = "right";
+        wrap.style.direction = "rtl";
+        el.classList.remove("is-en");
+        let fontSize = 54;
         el.style.fontSize = fontSize + "px";
+        el.style.lineHeight = "2.02";
+        while (fontSize > 32 && el.getBoundingClientRect().height > 480) {
+          fontSize -= 2;
+          el.style.fontSize = fontSize + "px";
+        }
+      } else {
+        el.dir = "ltr";
+        el.style.textAlign = "left";
+        wrap.style.direction = "ltr";
+        el.classList.add("is-en");
+        let fontSize = 82;
+        el.style.fontSize = fontSize + "px";
+        while (fontSize > 48 && el.getBoundingClientRect().height > 460) {
+          fontSize -= 2;
+          el.style.fontSize = fontSize + "px";
+        }
       }
     })();
   </script>

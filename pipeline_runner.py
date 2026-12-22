@@ -251,10 +251,6 @@ def parse_ai_output(
     default_cat: str,
     brand_tag: str = DEFAULT_BRAND_TAG,
 ) -> tuple[bool, str, str, str, str, str]:
-    """
-    Returns (keep_post, category, verified, headline, paragraph, hashtags).
-    If DECISION: SKIP is returned by AI, keep_post is False.
-    """
     brand = normalize_brand_tag(brand_tag)
 
     dec_m = re.search(r"DECISION:\s*([^\n\r]+)", raw_text, flags=re.IGNORECASE)
@@ -682,8 +678,6 @@ def run_pipeline():
         if post.get("skip_post"):
             continue
 
-        # Smart page assignment: if article explicitly has page_name use it;
-        # otherwise route Urdu/Pakistani articles across Urdu pages & English-tagged articles to English pages
         explicit_page = art.get("page_name") or post.get("page_name")
         if explicit_page:
             page_cfg = resolve_page_config(explicit_page, pages, fallback_idx=idx)
@@ -713,12 +707,25 @@ def run_pipeline():
         })
 
         wrong_lang_cached = (
-            lang == "en"
-            and (has_urdu_script(post.get("urdu_paragraph", "")) or has_urdu_script(post.get("headline_ur", "")))
+            (
+                lang == "en"
+                and (
+                    has_urdu_script(post.get("urdu_paragraph", ""))
+                    or has_urdu_script(post.get("headline_ur", ""))
+                )
+            )
+            or (
+                lang == "ur"
+                and bool((post.get("urdu_paragraph") or "").strip())
+                and not has_urdu_script(post.get("urdu_paragraph", ""))
+            )
         )
 
         if not post.get("urdu_paragraph") or not post.get("hashtags") or wrong_lang_cached:
-            print(f"  [{idx + 1}/{len(raw_articles)}] AI processing [{post['page_name']} | {lang.upper()}]: {art.get('title', art_id)[:60]}...")
+            print(
+                f"  [{idx + 1}/{len(raw_articles)}] AI processing "
+                f"[{post['page_name']} | {lang.upper()}]: {art.get('title', art_id)[:60]}..."
+            )
             ai_data, key_idx = process_article_with_ai(
                 art,
                 page_categories,
@@ -742,7 +749,12 @@ def run_pipeline():
         if img_1_2:
             post["generated_image"] = str(img_1_2)
 
-        if not post.get("headline_ur") or (lang == "en" and has_urdu_script(post.get("headline_ur", ""))):
+        need_new_hl = (
+            not post.get("headline_ur")
+            or (lang == "en" and has_urdu_script(post.get("headline_ur", "")))
+            or (lang == "ur" and not has_urdu_script(post.get("headline_ur", "")))
+        )
+        if need_new_hl:
             hl, key_idx = generate_two_line_headline(
                 post.get("urdu_paragraph", ""),
                 keys,
@@ -819,7 +831,6 @@ def run_pipeline():
 
         browser.close()
 
-    # Keep skipped IDs in JSON so they aren't re-evaluated repeatedly, while CSV & Supabase only get kept posts
     all_saved = ordered_posts + [p for p in posts_by_id.values() if p.get("skip_post")]
     POSTS_JSON.parent.mkdir(parents=True, exist_ok=True)
     POSTS_JSON.write_text(json.dumps(all_saved, indent=2, ensure_ascii=False), encoding="utf-8")
