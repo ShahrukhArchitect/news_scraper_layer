@@ -719,7 +719,7 @@
     <section class="section-box">
       <div class="section-header">
         <div class="section-title">Pending Review <span id="pendingCount" class="count-pill">0</span></div>
-        <span class="section-note">Max age: 8 hours (older expired)</span>
+        <span class="section-note">Max age: 24 hours (older expired)</span>
       </div>
       <div id="pendingGrid" class="grid">Loading posts...</div>
       <div id="pendingPagination" class="pagination"></div>
@@ -742,7 +742,7 @@
       [19, 0]
     ];
     const MIN_LEAD_MINUTES = 20;
-    const PENDING_MAX_AGE_MS = 8 * 60 * 60 * 1000;
+    const PENDING_MAX_AGE_MS = 24 * 60 * 60 * 1000;
     const MOBILE_BREAKPOINT_PX = 680;
     const MOBILE_PAGE_SIZE = 10;
     const DESKTOP_PAGE_SIZE = 30;
@@ -761,7 +761,7 @@
       return window.innerWidth <= MOBILE_BREAKPOINT_PX ? MOBILE_PAGE_SIZE : DESKTOP_PAGE_SIZE;
     }
 
-    function isWithin8Hours(createdAtStr) {
+    function isWithin24Hours(createdAtStr) {
       if (!createdAtStr) return false;
       const createdMs = Date.parse(createdAtStr);
       if (Number.isNaN(createdMs)) return false;
@@ -1146,7 +1146,7 @@
 
       const pendingPosts = allPosts.filter(p => {
         const st = (p.status || "pending_review").toLowerCase();
-        if (st !== "pending_review" || !isWithin8Hours(p.created_at)) return false;
+        if (st !== "pending_review" || !isWithin24Hours(p.created_at)) return false;
 
         const postPage = (p.page_name || "Khabar Point").trim();
         const matchPage = selectedPage === "ALL" || postPage.toLowerCase() === selectedPage.toLowerCase();
@@ -1172,7 +1172,7 @@
 
       gridEl.innerHTML = pageItems.length
         ? pageItems.map(cardHtml).join("")
-        : `<p class="empty-msg">No active pending posts within the last 8 hours.</p>`;
+        : `<p class="empty-msg">No active pending posts within the last 24 hours.</p>`;
 
       if (totalItems === 0) {
         pagEl.innerHTML = "";
